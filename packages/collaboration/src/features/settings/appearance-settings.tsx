@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import {
 	Alert,
 	AlertDescription,
@@ -21,7 +21,7 @@ import {
 
 const TYPEFACE_OPTIONS: Record<
 	Typeface,
-	{ label: string; description: string }
+	{ label: string; description: ReactNode }
 > = {
 	calm: {
 		label: "Calm",
@@ -29,7 +29,11 @@ const TYPEFACE_OPTIONS: Record<
 	},
 	standard: {
 		label: "Standard",
-		description: "The standard SEMOSS font.",
+		description: (
+			<>
+				The standard <AppName /> font.
+			</>
+		),
 	},
 };
 
