@@ -30,8 +30,15 @@ import { isListed, MEMORY_MAX_CHARS, refLabel } from "../state/memory";
 import { CollaborationPageHeader } from "./collaboration-page-header";
 import { CollaborationSurface } from "./collaboration-surface";
 import { collaborationTabsStyles } from "./collaboration-tabs.styles";
+import {
+	EntitiesPanel,
+	PlaybookPanel,
+	ProposalsPanel,
+} from "./learning-panels";
 import { MemoryRow } from "./memory-list";
 import { Section } from "./section";
+
+type MemorySectionTab = "facts" | "playbook" | "entities" | "proposals";
 
 const FILTERS = [
 	{ id: "all", label: "All" },
@@ -70,6 +77,7 @@ function matches(memory: Memory, filter: Filter): boolean {
 export function BrainMemory() {
 	const fieldId = useId();
 	const { state, dispatch } = useCollaborationSession();
+	const [section, setSection] = useState<MemorySectionTab>("facts");
 	const [filter, setFilter] = useState<Filter>("all");
 	const [query, setQuery] = useState("");
 	const listed = state.memories.filter(isListed);
@@ -167,59 +175,112 @@ export function BrainMemory() {
 			}
 			asideTitle="Memory settings"
 		>
-			<Card className="gap-0 p-0 shadow-none">
-				<div className="space-y-4 border-b p-4 md:px-6">
-					<NewMemoryForm />
-				</div>
-				<div className="space-y-3 border-b p-4 md:px-6">
-					<Label htmlFor={`${fieldId}-search`} className="sr-only">
-						Search memories
-					</Label>
-					<Input
-						id={`${fieldId}-search`}
-						type="search"
-						placeholder="Search memories"
-						value={query}
-						onChange={(event) => setQuery(event.target.value)}
-					/>
-					<Tabs
-						value={filter}
-						onValueChange={(value) => setFilter(value as Filter)}
-					>
-						<TabsList
-							className={`${collaborationTabsStyles.list} flex-wrap`}
+			<div className="space-y-4">
+				<Tabs
+					value={section}
+					onValueChange={(value) =>
+						setSection(value as MemorySectionTab)
+					}
+				>
+					<TabsList className={collaborationTabsStyles.list}>
+						<TabsTrigger
+							value="facts"
+							className={collaborationTabsStyles.trigger}
 						>
-							{FILTERS.map(({ id, label }) => (
-								<TabsTrigger
-									key={id}
-									value={id}
-									className={collaborationTabsStyles.trigger}
+							Facts &amp; Preferences ({listed.length})
+						</TabsTrigger>
+						<TabsTrigger
+							value="playbook"
+							className={collaborationTabsStyles.trigger}
+						>
+							Playbook
+						</TabsTrigger>
+						<TabsTrigger
+							value="entities"
+							className={collaborationTabsStyles.trigger}
+						>
+							Entities
+						</TabsTrigger>
+						<TabsTrigger
+							value="proposals"
+							className={collaborationTabsStyles.trigger}
+						>
+							Proposals
+						</TabsTrigger>
+					</TabsList>
+				</Tabs>
+				{section === "playbook" && <PlaybookPanel />}
+				{section === "entities" && <EntitiesPanel />}
+				{section === "proposals" && <ProposalsPanel />}
+				{section === "facts" && (
+					<Card className="gap-0 p-0 shadow-none">
+						<div className="space-y-4 border-b p-4 md:px-6">
+							<NewMemoryForm />
+						</div>
+						<div className="space-y-3 border-b p-4 md:px-6">
+							<Label
+								htmlFor={`${fieldId}-search`}
+								className="sr-only"
+							>
+								Search memories
+							</Label>
+							<Input
+								id={`${fieldId}-search`}
+								type="search"
+								placeholder="Search memories"
+								value={query}
+								onChange={(event) =>
+									setQuery(event.target.value)
+								}
+							/>
+							<Tabs
+								value={filter}
+								onValueChange={(value) =>
+									setFilter(value as Filter)
+								}
+							>
+								<TabsList
+									className={`${collaborationTabsStyles.list} flex-wrap`}
 								>
-									{label} (
-									{
-										listed.filter((item) =>
-											matches(item, id),
-										).length
-									}
-									)
-								</TabsTrigger>
+									{FILTERS.map(({ id, label }) => (
+										<TabsTrigger
+											key={id}
+											value={id}
+											className={
+												collaborationTabsStyles.trigger
+											}
+										>
+											{label} (
+											{
+												listed.filter((item) =>
+													matches(item, id),
+												).length
+											}
+											)
+										</TabsTrigger>
+									))}
+								</TabsList>
+							</Tabs>
+						</div>
+						<div className="px-4 md:px-6">
+							{shown.map((item) => (
+								<MemoryRow
+									key={item.id}
+									memory={item}
+									allowPin
+								/>
 							))}
-						</TabsList>
-					</Tabs>
-				</div>
-				<div className="px-4 md:px-6">
-					{shown.map((item) => (
-						<MemoryRow key={item.id} memory={item} allowPin />
-					))}
-					{!shown.length && (
-						<P className="py-6 text-muted-foreground text-sm">
-							{listed.length
-								? "No memory matches."
-								: "No memories yet. Tell your Digital Twin something lasting in a thread, or add one above."}
-						</P>
-					)}
-				</div>
-			</Card>
+							{!shown.length && (
+								<P className="py-6 text-muted-foreground text-sm">
+									{listed.length
+										? "No memory matches."
+										: "No memories yet. Tell your Digital Twin something lasting in a thread, or add one above."}
+								</P>
+							)}
+						</div>
+					</Card>
+				)}
+			</div>
 		</CollaborationSurface>
 	);
 }
