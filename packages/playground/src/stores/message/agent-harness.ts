@@ -359,6 +359,7 @@ export const decideAgentToolAction = async (
 	tool: ToolStore,
 	decision: "reject" | "submit" | "respond",
 	paramValues?: Record<string, unknown>,
+	rawMcpToolResult?: string,
 ): Promise<void> => {
 	const pendingAction = tool.pendingAction;
 	if (!pendingAction) {
@@ -369,7 +370,7 @@ export const decideAgentToolAction = async (
 		tool.room.insightId,
 		pendingAction.runId,
 	);
-	await agent.decide(pendingAction, decision, paramValues);
+	await agent.decide(pendingAction, decision, paramValues, rawMcpToolResult);
 };
 
 /**

@@ -164,7 +164,7 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 			}>,
 		) => {
 			try {
-				if (!event.data || event.data.type !== "SMSS_EXEC_TOOL") {
+				if (event.data?.type !== "SMSS_EXEC_TOOL") {
 					return;
 				}
 
@@ -172,16 +172,32 @@ export const RoomContent = observer(({ room }: RoomContentProps) => {
 
 				// An agent-run tool paused on a decision must resume through
 				// the AGENT_RUN_ACTION row, not room.processTool's legacy
-				// room-write path — see decideAgentToolAction.
+				// room-write path — see decideAgentToolAction. Interactive
+				// iframes that already computed a result (e.g. browser
+				// takeover handback) resume with "respond" so the backend
+				// records their payload instead of re-running a ui_required
+				// stub reactor.
 				const liveTool = room.getTool(tool.id);
 				if (liveTool?.pendingAction) {
 					const isCancelled =
 						tool.tool_status === "cancelled" ||
 						tool.tool_status === "paused";
+					if (isCancelled) {
+						await decideAgentToolAction(
+							liveTool,
+							"reject",
+							tool.executedParameters ?? {},
+						);
+						return;
+					}
+					const hasIframeResponse =
+						typeof tool.response === "string" &&
+						tool.response.trim().length > 0;
 					await decideAgentToolAction(
 						liveTool,
-						isCancelled ? "reject" : "submit",
+						hasIframeResponse ? "respond" : "submit",
 						tool.executedParameters ?? {},
+						hasIframeResponse ? tool.response : undefined,
 					);
 					return;
 				}

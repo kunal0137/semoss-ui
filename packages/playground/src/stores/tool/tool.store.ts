@@ -66,10 +66,15 @@ export class ToolStore {
 	 * identity, and the blueprint's `matches` compares `toolId`.
 	 */
 	get panelConfig() {
+		const ui = this.json._meta?.SMSS_MCP_UI;
+		const resourceURI = ui?.resourceURI;
 		return {
 			app: getToolAppId(this.json._meta),
 			message: this.toolCall.message?.id,
 			toolId: this.json.id,
+			...(ui?.liveDuringAuto && resourceURI
+				? { sharedViewerKey: resourceURI }
+				: {}),
 		};
 	}
 

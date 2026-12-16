@@ -48,3 +48,38 @@ export function isPlayRecordingTool(context: McpToolContext | null): boolean {
 		recordingFile.trim().endsWith(".json")
 	);
 }
+
+/** True when the Playground tool call explicitly paused for human browser takeover. */
+export function isBrowserTakeoverTool(context: McpToolContext | null): boolean {
+	const name = getToolFunctionName(context).toLowerCase();
+	return (
+		name === "browser_takeover" ||
+		name.endsWith("_browser_takeover") ||
+		name === "browsertakeover" ||
+		name.endsWith("_browsertakeover")
+	);
+}
+
+/** True when the Playground tool call drives the shared live browser-agent session. */
+export function isLiveBrowserAgentTool(
+	context: McpToolContext | null,
+): boolean {
+	if (isBrowserTakeoverTool(context)) {
+		return true;
+	}
+	const name = getToolFunctionName(context).toLowerCase();
+	return (
+		name === "browser_run_task" ||
+		name.endsWith("_browser_run_task") ||
+		name === "browserruntask" ||
+		name.endsWith("_browserruntask") ||
+		name === "browser_open" ||
+		name.endsWith("_browser_open") ||
+		name === "browseropen" ||
+		name.endsWith("_browseropen") ||
+		name === "browser_act" ||
+		name.endsWith("_browser_act") ||
+		name === "browseract" ||
+		name.endsWith("_browseract")
+	);
+}

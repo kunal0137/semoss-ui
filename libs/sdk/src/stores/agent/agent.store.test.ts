@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getAgentRun, pollAgentRun } from "../../api/agent";
+import {
+	decideAgentRunAction,
+	getAgentRun,
+	pollAgentRun,
+} from "../../api/agent";
 import type {
 	AgentRunItem,
 	AgentRunItemEvent,
@@ -21,6 +25,7 @@ vi.mock("../../api/agent", () => ({
 
 const mockPollAgentRun = vi.mocked(pollAgentRun);
 const mockGetAgentRun = vi.mocked(getAgentRun);
+const mockDecideAgentRunAction = vi.mocked(decideAgentRunAction);
 
 const snapshot = (
 	status: AgentRunSnapshot["status"],
@@ -411,5 +416,42 @@ describe("AgentStore.watch", () => {
 
 		expect(last === null || last.status === "RUNNING").toBe(true);
 		expect(mockGetAgentRun).not.toHaveBeenCalled();
+	});
+
+	it("passes pre-serialized rawMcpToolResult directly for respond decisions", async () => {
+		mockDecideAgentRunAction.mockResolvedValue("ok");
+		const agent = newAgent("run-handback");
+		const pending = {
+			actionId: "act-1",
+			runId: "run-handback",
+			roomId: "room-1",
+			parentMessageId: "msg-1",
+			toolCallId: "tc-1",
+			toolName: "browser_takeover",
+			toolArgs: { reason: "Log in" },
+			status: "PENDING",
+		};
+		const rawPayload = JSON.stringify({
+			status: "handed_back",
+			sessionId: "sess-1",
+			currentUrl: "https://example.com/dashboard",
+		});
+
+		await agent.decide(
+			pending,
+			"respond",
+			{ session_id: "sess-1" },
+			rawPayload,
+		);
+
+		expect(mockDecideAgentRunAction).toHaveBeenCalledWith(
+			{
+				actionId: "act-1",
+				decision: "respond",
+				paramValues: undefined,
+				mcpToolResult: rawPayload,
+			},
+			"insight-1",
+		);
 	});
 });

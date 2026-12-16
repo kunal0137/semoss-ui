@@ -19,6 +19,7 @@ import {
 } from "@semoss/ui/next";
 import { getErrorMessage } from "@semoss/utility/error";
 import { isRecord } from "@semoss/utility/object";
+import { AgentControlBar } from "./components/AgentControlBar";
 import { AutomationActionIndicator } from "./components/AutomationActionIndicator";
 import { AutomationControls } from "./components/AutomationControls";
 import { BrowserTabStrip } from "./components/BrowserTabStrip";
@@ -49,6 +50,8 @@ import {
 import {
 	getToolStringMapParameter,
 	getToolStringParameter,
+	isBrowserTakeoverTool,
+	isLiveBrowserAgentTool,
 	isPlayRecordingTool,
 } from "./domain/tool-context";
 import { useBrowserSocket } from "./hooks/useBrowserSocket";
@@ -67,6 +70,8 @@ import {
 } from "./semoss/client";
 import { runPixel } from "./semoss/pixel";
 import type {
+	BrowserAgentStepEvent,
+	BrowserControlState,
 	BrowserScrollMetrics,
 	BrowserTabInfo,
 	ClientToServerEvent,
@@ -115,7 +120,7 @@ type PendingTextSelection = {
 	clientY: number;
 };
 
-export default function App() {
+export function App() {
 	const { insightId } = useInsight();
 	const {
 		session,
@@ -124,6 +129,9 @@ export default function App() {
 		isSaving,
 		isLoadingProjects,
 		createSession,
+		attachActiveSession,
+		requestTakeover,
+		handbackSession,
 		closeSession,
 		saveRecording,
 		getRecordingEnvelope,
@@ -222,6 +230,14 @@ export default function App() {
 		localY: number;
 	} | null>(null);
 
+	// ── Live Browser Agent / Human Takeover state ───────────────────────────
+	const [controlState, setControlState] =
+		useState<BrowserControlState | null>(null);
+	const [latestAgentStep, setLatestAgentStep] =
+		useState<BrowserAgentStepEvent | null>(null);
+	const [handbackNote, setHandbackNote] = useState("");
+	const [isHandingBack, setIsHandingBack] = useState(false);
+
 	const autoStartedRef = useRef(false);
 	const autoRecordingStartedRef = useRef(false);
 	const autoPlaybackProjectSelectedRef = useRef(false);
@@ -250,9 +266,13 @@ export default function App() {
 
 	const isPlaygroundMode = !!toolContext;
 	const isMcpPlaybackMode = isPlayRecordingTool(toolContext);
+	const isTakeoverMode = isBrowserTakeoverTool(toolContext);
+	const isLiveAgentMode = isLiveBrowserAgentTool(toolContext);
+	const mcpTakeoverReason = getToolStringParameter(toolContext, "reason");
 	const mcpStartUrl = normalizeBrowserUrl(
 		getToolStringParameter(toolContext, "start_url") ||
-			getToolStringParameter(toolContext, "startUrl"),
+			getToolStringParameter(toolContext, "startUrl") ||
+			getToolStringParameter(toolContext, "url"),
 	);
 	const mcpRecordingNameHint =
 		getToolStringParameter(toolContext, "recording_name_hint") ||
@@ -323,8 +343,17 @@ export default function App() {
 	}, []);
 
 	useEffect(() => {
+		void session?.sessionId;
 		setBrowserCursor("default");
 	}, [session?.sessionId]);
+
+	const handleControlState = useCallback((next: BrowserControlState) => {
+		setControlState(next);
+	}, []);
+
+	const handleAgentStep = useCallback((step: BrowserAgentStepEvent) => {
+		setLatestAgentStep(step);
+	}, []);
 
 	const {
 		connectionState,
@@ -342,6 +371,8 @@ export default function App() {
 		onTabsChanged: handleTabsChanged,
 		onTabActivated: handleTabActivated,
 		onCursorChanged: setBrowserCursor,
+		onControlState: handleControlState,
+		onAgentStep: handleAgentStep,
 	});
 	const storeSelectedTextContext = useCallback(
 		(context: SelectedTextContext) => {
@@ -604,7 +635,57 @@ export default function App() {
 
 	useEffect(() => {
 		if (!semossContextReady) return;
-		if (autoStartedRef.current || session || isCreating) return;
+		if (session || isCreating) return;
+
+		if (isLiveAgentMode) {
+			let cancelled = false;
+			let retryTimer: ReturnType<typeof setTimeout> | null = null;
+			const startupUrl = mcpStartUrl;
+
+			const attachOrCreate = async (attempt: number) => {
+				const active = await attachActiveSession();
+				if (cancelled) return;
+				if (active) {
+					setCurrentUrl(
+						active.session.currentUrl ||
+							startupUrl ||
+							"https://example.com",
+					);
+					if (active.controlState) {
+						setControlState(active.controlState);
+					}
+					setIsRecording(false);
+					return;
+				}
+				if (isTakeoverMode && startupUrl) {
+					const created = await createSession(
+						startupUrl,
+						1365,
+						768,
+						true,
+					);
+					if (!cancelled && created) {
+						setCurrentUrl(created.currentUrl || startupUrl);
+						setIsRecording(false);
+					}
+					return;
+				}
+				if (attempt < 20) {
+					retryTimer = setTimeout(
+						() => void attachOrCreate(attempt + 1),
+						400,
+					);
+				}
+			};
+
+			void attachOrCreate(0);
+			return () => {
+				cancelled = true;
+				if (retryTimer) clearTimeout(retryTimer);
+			};
+		}
+
+		if (autoStartedRef.current) return;
 		const startupUrl = isMcpPlaybackMode
 			? mcpStartUrl || playback.startUrl
 			: mcpStartUrl;
@@ -629,10 +710,13 @@ export default function App() {
 			setIsRecording(false);
 		});
 	}, [
+		attachActiveSession,
 		createSession,
 		isCreating,
+		isLiveAgentMode,
 		isMcpPlaybackMode,
 		isPlaygroundMode,
+		isTakeoverMode,
 		mcpStartUrl,
 		playback.startUrl,
 		semossContextReady,
@@ -643,6 +727,7 @@ export default function App() {
 		if (
 			!isPlaygroundMode ||
 			isMcpPlaybackMode ||
+			isLiveAgentMode ||
 			autoRecordingStartedRef.current ||
 			!session ||
 			connectionState !== "connected"
@@ -656,10 +741,71 @@ export default function App() {
 		setSnackMessage("Recording started");
 	}, [
 		connectionState,
+		isLiveAgentMode,
 		isMcpPlaybackMode,
 		isPlaygroundMode,
 		sendEvent,
 		session,
+	]);
+
+	const handleTakeOver = useCallback(async () => {
+		sendEvent({ type: "takeover" });
+		const next = await requestTakeover(
+			mcpTakeoverReason || "Human operator took over browser control",
+		);
+		if (next) {
+			setControlState(next);
+		}
+		setSnackMessage("You have control of the browser");
+	}, [mcpTakeoverReason, requestTakeover, sendEvent]);
+
+	const handleGiveBack = useCallback(async () => {
+		if (isHandingBack) return;
+		setIsHandingBack(true);
+		try {
+			sendEvent({ type: "handback" });
+			const handback = await handbackSession(handbackNote);
+			if (handback?.controlState) {
+				setControlState(handback.controlState);
+			}
+			const payload = {
+				status: "handed_back",
+				sessionId: handback?.sessionId || session?.sessionId || "",
+				currentUrl: handback?.currentUrl || currentUrl,
+				userNote: handbackNote.trim(),
+				snapshot: handback?.snapshot,
+				selectedTextContexts:
+					selectedContextsForPlayground(selectedTextContexts),
+			};
+			setHandbackNote("");
+			if (isTakeoverMode && isPlaygroundMode) {
+				sendMcpResponseToRoom(payload, "success", {
+					session_id: payload.sessionId,
+					reason: mcpTakeoverReason,
+				});
+			}
+			setSnackMessage("Control returned to Playground");
+		} catch (error) {
+			setSnackError(
+				getErrorMessage(
+					error,
+					"Unable to return control to Playground",
+				),
+			);
+		} finally {
+			setIsHandingBack(false);
+		}
+	}, [
+		currentUrl,
+		handbackNote,
+		handbackSession,
+		isHandingBack,
+		isPlaygroundMode,
+		isTakeoverMode,
+		mcpTakeoverReason,
+		selectedTextContexts,
+		sendEvent,
+		session?.sessionId,
 	]);
 
 	useEffect(() => {
@@ -700,6 +846,7 @@ export default function App() {
 	]);
 
 	useEffect(() => {
+		void toolExecutionKey;
 		// Deliberately not gated on playback.projects. A room recording is fetched
 		// straight out of the room's asset folder, so waiting on the MCP project
 		// list would strand playback whenever no project happens to be tagged MCP.
@@ -2325,9 +2472,9 @@ export default function App() {
 	const pendingSelectionContext = pendingTextSelection?.context ?? null;
 
 	return (
-		<div className="flex h-screen flex-col overflow-hidden bg-canvas text-ink">
+		<div className="bg-canvas text-ink flex h-screen flex-col overflow-hidden">
 			{/* Toolbar row */}
-			<div className="flex min-h-[38px] flex-wrap items-center gap-1 border-line border-b bg-surface px-1 py-0.5">
+			<div className="border-line bg-surface flex min-h-[38px] flex-wrap items-center gap-1 border-b px-1 py-0.5">
 				<BrowserToolbar
 					currentUrl={currentUrl}
 					connectionState={connectionState}
@@ -2404,7 +2551,7 @@ export default function App() {
 							Contexts ({selectedTextContexts.length})
 						</Button>
 					)}
-					{isPlaygroundMode && session && (
+					{isPlaygroundMode && !isLiveAgentMode && session && (
 						<Button
 							size="sm"
 							disabled={
@@ -2471,6 +2618,21 @@ export default function App() {
 				</div>
 			</div>
 
+			{(isLiveAgentMode ||
+				(controlState && controlState.owner !== "IDLE")) && (
+				<AgentControlBar
+					controlState={controlState}
+					latestStep={latestAgentStep}
+					takeoverReason={mcpTakeoverReason}
+					isTakeoverMode={isTakeoverMode}
+					isHandingBack={isHandingBack}
+					handbackNote={handbackNote}
+					onHandbackNoteChange={setHandbackNote}
+					onTakeOver={() => void handleTakeOver()}
+					onGiveBack={() => void handleGiveBack()}
+				/>
+			)}
+
 			<BrowserTabStrip
 				tabs={browserTabs}
 				activeTabId={activeBrowserTabId}
@@ -2490,6 +2652,7 @@ export default function App() {
 
 			{isPlaygroundMode &&
 				!isMcpPlaybackMode &&
+				!isLiveAgentMode &&
 				!session &&
 				!mcpStartUrl && (
 					<PlaygroundStartPrompt
@@ -2510,7 +2673,7 @@ export default function App() {
 				)}
 				{pendingTextSelection && (
 					<div
-						className="fixed z-50 w-72 rounded-lg border border-line bg-surface p-3 text-ink shadow-xl"
+						className="border-line bg-surface text-ink fixed z-50 w-72 rounded-lg border p-3 shadow-xl"
 						style={{
 							left: Math.max(
 								8,
@@ -2529,7 +2692,7 @@ export default function App() {
 						}}
 					>
 						<div className="mb-2 flex items-center justify-between gap-2">
-							<p className="font-medium text-sm">
+							<p className="text-sm font-medium">
 								Selected website text
 							</p>
 							<Button
@@ -2543,7 +2706,7 @@ export default function App() {
 						</div>
 						{pendingSelectionContext ? (
 							<>
-								<p className="mb-3 line-clamp-3 text-ink-muted text-xs leading-5">
+								<p className="text-ink-muted mb-3 line-clamp-3 text-xs leading-5">
 									{pendingSelectionContext.content}
 								</p>
 								<div className="flex justify-end gap-2">
@@ -2576,7 +2739,7 @@ export default function App() {
 								</div>
 							</>
 						) : (
-							<div className="flex items-center gap-2 text-ink-muted text-sm">
+							<div className="text-ink-muted flex items-center gap-2 text-sm">
 								<Spinner />
 								Reading selected text…
 							</div>

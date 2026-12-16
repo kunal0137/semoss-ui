@@ -63,6 +63,9 @@ export const ResponseMessageTool = observer(
 				: [],
 		);
 
+		const isLiveViewer =
+			tool.json._meta?.SMSS_MCP_UI?.liveDuringAuto === true;
+
 		// Auto-open is tied to resolution/metadata, not to the user's later close action.
 		useEffect(() => {
 			if (
@@ -71,13 +74,17 @@ export const ResponseMessageTool = observer(
 				tool.json._meta?.SMSS_MCP_UI?.autoOpen === true &&
 				!tool.isOpen
 			) {
-				tool.openTool(isMobile ? "inline" : undefined);
+				// Live browser/viewer tools dock into the Workspace panel even on
+				// mobile so the user sees the active session under Workspace rather
+				// than buried inside a collapsed tool-activity accordion.
+				tool.openTool(isMobile && !isLiveViewer ? "inline" : undefined);
 			}
 		}, [
 			tool,
 			tool.isResolved,
 			tool.json._meta?.SMSS_MCP_UI?.autoOpen,
 			isMobile,
+			isLiveViewer,
 		]);
 
 		if (!tool.isResolved)
@@ -185,7 +192,7 @@ export const ResponseMessageTool = observer(
 		return (
 			<div
 				className={cn(
-					"min-w-0 rounded-lg bg-accent/60 transition-colors hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50",
+					"bg-accent/60 hover:bg-accent dark:bg-accent/30 dark:hover:bg-accent/50 min-w-0 rounded-lg transition-colors",
 					isLarge && "border",
 					isActive &&
 						"bg-accent hover:bg-accent dark:bg-accent/70 dark:hover:bg-accent/70",
@@ -196,14 +203,14 @@ export const ResponseMessageTool = observer(
 						variant="ghost"
 						size="sm"
 						onClick={handleToggle}
-						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 whitespace-normal px-2 py-1 text-start hover:bg-transparent dark:hover:bg-transparent"
+						className="h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal hover:bg-transparent dark:hover:bg-transparent"
 						aria-expanded={opensInSidebar ? undefined : isExpanded}
 						aria-label={`${tool.displayName}: ${status}. ${openAction}`}
 					>
 						<span
 							aria-hidden="true"
 							className={cn(
-								"shrink-0 text-muted-foreground",
+								"text-muted-foreground shrink-0",
 								succeeded && "text-success",
 								failed && "text-destructive/60",
 							)}
@@ -219,10 +226,10 @@ export const ResponseMessageTool = observer(
 							)}
 						</span>
 						<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-							<span className="min-w-0 max-w-full break-words text-sm">
+							<span className="max-w-full min-w-0 text-sm break-words">
 								{tool.displayName}
 							</span>
-							<span className="min-w-0 max-w-full break-words font-normal text-muted-foreground text-xs">
+							<span className="text-muted-foreground max-w-full min-w-0 text-xs font-normal break-words">
 								{status}
 							</span>
 						</span>
@@ -230,7 +237,7 @@ export const ResponseMessageTool = observer(
 							<ChevronDownIcon
 								aria-hidden="true"
 								className={cn(
-									"size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+									"text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none",
 									isExpanded && "rotate-180",
 								)}
 							/>
@@ -243,7 +250,7 @@ export const ResponseMessageTool = observer(
 									type="button"
 									variant="ghost"
 									size="icon-sm"
-									className="shrink-0 text-muted-foreground"
+									className="text-muted-foreground shrink-0"
 									aria-label={sidebarAction}
 									aria-pressed={isOpenInSidebar}
 									onClick={handleSidebar}

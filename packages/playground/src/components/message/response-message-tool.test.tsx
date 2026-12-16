@@ -305,3 +305,32 @@ test("inline folder tools retain their approval card inside the compact activity
 	await waitFor(() => expect(approveChatTool).toHaveBeenCalledWith(tool));
 	expect(tool.closeTool).toHaveBeenCalledTimes(1);
 });
+
+test("mobile auto-opens liveDuringAuto tools in the workspace sidebar instead of inline", () => {
+	mocks.isMobile = true;
+	const liveBase = createTool("chat");
+	const liveTool = {
+		...liveBase,
+		json: {
+			...liveBase.json,
+			_meta: {
+				SMSS_MCP_UI: { autoOpen: true, liveDuringAuto: true },
+			},
+		},
+	} as unknown as ToolStore;
+	render(<ResponseMessageTool tool={liveTool} />);
+	expect(liveTool.openTool).toHaveBeenCalledWith(undefined);
+
+	const inlineBase = createTool("chat");
+	const inlineAutoTool = {
+		...inlineBase,
+		json: {
+			...inlineBase.json,
+			_meta: {
+				SMSS_MCP_UI: { autoOpen: true },
+			},
+		},
+	} as unknown as ToolStore;
+	render(<ResponseMessageTool tool={inlineAutoTool} />);
+	expect(inlineAutoTool.openTool).toHaveBeenCalledWith("inline");
+});

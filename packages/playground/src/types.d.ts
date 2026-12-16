@@ -294,6 +294,8 @@ export interface PixelMessageToolCallPart {
 				// app, or a path in the project's portal.
 				resourceURI?: string;
 				autoOpen?: boolean;
+				/** Keep the tool UI mounted while an auto-executing tool is still loading (e.g. live browser watch). */
+				liveDuringAuto?: boolean;
 			};
 			// Set only on platform-synthesized subagent tools (spawn/named/check/
 			// wait) — see SubAgentToolSynthesizer.
@@ -361,6 +363,8 @@ export interface MCPTool {
 			resourceURI?: string;
 			displayLocation?: "inline" | "sidebar" | "hidden";
 			autoOpen?: boolean;
+			/** Keep the tool UI mounted while an auto-executing tool is still loading. */
+			liveDuringAuto?: boolean;
 		};
 	};
 }

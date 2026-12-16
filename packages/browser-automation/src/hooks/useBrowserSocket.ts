@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getModulePath } from "../semoss/pixel";
 import type {
+	BrowserAgentStepEvent,
+	BrowserControlState,
 	BrowserScrollMetrics,
 	BrowserTabInfo,
 	ClientToServerEvent,
@@ -24,6 +26,8 @@ interface UseBrowserSocketOptions {
 	onTabsChanged: (tabs: BrowserTabInfo[], activeTabId: string) => void;
 	onTabActivated: (tabId: string) => void;
 	onCursorChanged: (cursor: string) => void;
+	onControlState?: (state: BrowserControlState) => void;
+	onAgentStep?: (step: BrowserAgentStepEvent) => void;
 }
 
 interface UseBrowserSocketReturn {
@@ -85,6 +89,8 @@ export function useBrowserSocket({
 	onTabsChanged,
 	onTabActivated,
 	onCursorChanged,
+	onControlState,
+	onAgentStep,
 }: UseBrowserSocketOptions): UseBrowserSocketReturn {
 	const [connectionState, setConnectionState] =
 		useState<ConnectionState>("idle");
@@ -235,6 +241,19 @@ export function useBrowserSocket({
 						}
 						break;
 					}
+					case "control-state":
+						onControlState?.({
+							sessionId: msg.sessionId,
+							activeTabId: msg.activeTabId,
+							owner: msg.owner,
+							reason: msg.reason,
+							goal: msg.goal,
+							lastStepSummary: msg.lastStepSummary,
+						});
+						break;
+					case "agent-step":
+						onAgentStep?.(msg);
+						break;
 					case "error":
 						onError(msg.message);
 						break;
@@ -300,6 +319,8 @@ export function useBrowserSocket({
 		onTabsChanged,
 		onTabActivated,
 		onCursorChanged,
+		onControlState,
+		onAgentStep,
 	]);
 
 	const sendEvent = useCallback((event: ClientToServerEvent) => {

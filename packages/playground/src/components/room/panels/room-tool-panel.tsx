@@ -21,11 +21,12 @@ import { ToolsView } from "@/components";
 import { useRoom } from "@/contexts";
 import { ToolInspector } from "@/features/tool-inspector/tool-inspector";
 
-/** Which tool a panel is showing. `toolId` is what dedupes it. */
+/** Which tool a panel is showing. `toolId` (or `sharedViewerKey` for live viewers) dedupes it. */
 interface RoomToolParams {
 	toolId: string;
 	app: string;
 	message: string;
+	sharedViewerKey?: string;
 	/** Show the call's details (its info, inputs and output) in place of its view. */
 	showsDetails?: boolean;
 }
@@ -136,6 +137,9 @@ export const ROOM_TOOL_PANEL: WorkbenchPanelConfig<RoomToolParams> = {
 	icon: ({ className }) => <HammerIcon className={className} />,
 	canRename: false,
 	mount: "keepAlive",
-	matches: (a, b) => a.toolId === b.toolId,
+	matches: (a, b) =>
+		(Boolean(a.sharedViewerKey) &&
+			a.sharedViewerKey === b.sharedViewerKey) ||
+		a.toolId === b.toolId,
 	content: RoomToolPanel,
 };

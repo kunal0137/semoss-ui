@@ -124,7 +124,42 @@ export type ClientToServerEvent =
 	| { type: "new-tab"; targetTabId?: string; requestId?: string }
 	| { type: "prepare-replay"; requestId?: string; reuseActiveTab?: boolean }
 	| { type: "close-tab"; targetTabId: string; requestId?: string }
+	| { type: "takeover" }
+	| { type: "handback" }
 	| { type: "close-session" };
+
+export type BrowserControlOwner = "IDLE" | "AGENT" | "HUMAN";
+
+export interface BrowserControlState {
+	sessionId: string;
+	activeTabId?: string;
+	owner: BrowserControlOwner;
+	reason: string;
+	goal: string;
+	lastStepSummary: string;
+}
+
+export interface BrowserAgentStepEvent {
+	step?: number;
+	operation?: string;
+	action?: string;
+	label?: string;
+	text?: string;
+	confidence?: number;
+	decisionMs?: number;
+	elapsedMs?: number;
+	summary?: string;
+	rect?: { x: number; y: number; w: number; h: number };
+}
+
+export interface BrowserHandbackResponse {
+	status: string;
+	sessionId: string;
+	currentUrl: string;
+	userNote?: string;
+	controlState?: BrowserControlState;
+	snapshot?: Record<string, unknown>;
+}
 
 // ─── Events sent from Java backend → React ───────────────────────────────────
 
@@ -174,6 +209,8 @@ export type ServerToClientEvent =
 			context?: SelectedTextContext;
 			error?: string;
 	  }
+	| ({ type: "control-state" } & BrowserControlState)
+	| ({ type: "agent-step" } & BrowserAgentStepEvent)
 	| { type: "error"; message: string };
 
 export interface SelectionBounds {

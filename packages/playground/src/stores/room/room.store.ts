@@ -1170,9 +1170,15 @@ export class RoomStore {
 		name?: string,
 	): WorkbenchPanelId => {
 		this._store.sidebar.isOpen = true;
-		return this.workbench
-			.getState()
-			.layout.actions.selectPanel(type, config, name ? { name } : {});
+		const { actions } = this.workbench.getState().layout;
+		const pid = actions.selectPanel(type, config, name ? { name } : {});
+		if (config.sharedViewerKey) {
+			actions.updatePanel(pid, {
+				config,
+				...(name ? { name } : {}),
+			});
+		}
+		return pid;
 	};
 
 	/**

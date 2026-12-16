@@ -100,3 +100,42 @@ test("a server tool keeps its view and has no switch", () => {
 		screen.getByRole("button", { name: "actions.openInline" }),
 	).toBeInTheDocument();
 });
+
+test("matches panels by sharedViewerKey or falls back to toolId", () => {
+	const match = ROOM_TOOL_PANEL.matches;
+	expect(match).toBeTypeOf("function");
+	if (!match) {
+		return;
+	}
+
+	expect(
+		match(
+			{
+				toolId: "tool-1",
+				app: "browser-agent",
+				message: "msg-1",
+				sharedViewerKey: "system://browser-automation/",
+			},
+			{
+				toolId: "tool-2",
+				app: "browser-agent",
+				message: "msg-2",
+				sharedViewerKey: "system://browser-automation/",
+			},
+		),
+	).toBe(true);
+
+	expect(
+		match(
+			{ toolId: "tool-1", app: "app-1", message: "msg-1" },
+			{ toolId: "tool-2", app: "app-1", message: "msg-2" },
+		),
+	).toBe(false);
+
+	expect(
+		match(
+			{ toolId: "tool-1", app: "app-1", message: "msg-1" },
+			{ toolId: "tool-1", app: "app-1", message: "msg-1" },
+		),
+	).toBe(true);
+});

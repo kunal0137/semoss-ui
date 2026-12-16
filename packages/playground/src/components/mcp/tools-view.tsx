@@ -168,9 +168,12 @@ export const ToolsView = observer(
 				}
 
 				// Auto-executing tool that hasn't completed yet — show default view
+				// unless the tool explicitly opts into live streaming while running
+				// (e.g. live browser automation watch + human takeover).
 				if (
 					!isAskExecutionMode(tool._meta?.SMSS_MCP_EXECUTION) &&
-					!toolResponse
+					!toolResponse &&
+					tool._meta?.SMSS_MCP_UI?.liveDuringAuto !== true
 				) {
 					setUrl("");
 					setIsLoading(false);

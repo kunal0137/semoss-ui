@@ -376,11 +376,13 @@ export class AgentStore {
 	 * @param pendingAction - The paused call being decided.
 	 * @param decision - "submit" auto-resolves to approve/edit as above; "reject"/"respond" pass through directly.
 	 * @param paramValues - The (possibly edited) arguments for "submit", or the answer to encode for "respond". Ignored for "reject".
+	 * @param rawMcpToolResult - Optional pre-serialized string for "respond" (used by interactive MCP iframes that already produced a JSON/text result).
 	 */
 	async decide(
 		pendingAction: PendingAgentAction,
 		decision: "submit" | "reject" | "respond",
 		paramValues?: Record<string, unknown>,
+		rawMcpToolResult?: string,
 	): Promise<string> {
 		// No paramValues means "run it as called" — approve, never a
 		// paramValues-less edit (which the backend cannot execute).
@@ -403,7 +405,8 @@ export class AgentStore {
 					resolvedDecision === "edit" ? paramValues : undefined,
 				mcpToolResult:
 					resolvedDecision === "respond"
-						? JSON.stringify(paramValues ?? {})
+						? (rawMcpToolResult ??
+							JSON.stringify(paramValues ?? {}))
 						: undefined,
 			},
 			this.insightId,

@@ -7,6 +7,8 @@ import {
 	runPixel,
 } from "../semoss/pixel";
 import type {
+	BrowserControlState,
+	BrowserHandbackResponse,
 	LoadedRecording,
 	RecordingProjectOption,
 	RemoteBrowserRecordedStep,
@@ -32,6 +34,15 @@ interface UseRemoteBrowserSessionReturn {
 		height?: number,
 		preserveExisting?: boolean,
 	) => Promise<RemoteBrowserSessionInfo | null>;
+	/** Attaches to the user's already-running remote browser session without restarting it. */
+	attachActiveSession: () => Promise<{
+		session: RemoteBrowserSessionInfo;
+		controlState?: BrowserControlState;
+	} | null>;
+	/** Requests immediate human takeover on the active remote browser session. */
+	requestTakeover: (reason?: string) => Promise<BrowserControlState | null>;
+	/** Releases human control back to Playground without closing the browser session. */
+	handbackSession: (note?: string) => Promise<BrowserHandbackResponse | null>;
 	closeSession: () => Promise<void>;
 	saveRecording: (
 		payload: SaveRecordingRequest,
@@ -133,6 +144,102 @@ export function useRemoteBrowserSession(): UseRemoteBrowserSessionReturn {
 				return null;
 			} finally {
 				setIsCreating(false);
+			}
+		},
+		[],
+	);
+
+	const attachActiveSession = useCallback(async (): Promise<{
+		session: RemoteBrowserSessionInfo;
+		controlState?: BrowserControlState;
+	} | null> => {
+		try {
+			const res = await fetch(`${getApiBase()}/active`, {
+				method: "GET",
+				credentials: "include",
+			});
+			if (!res.ok) return null;
+			const data = (await res.json()) as {
+				active?: boolean;
+				sessionId?: string;
+				webSocketUrl?: string;
+				viewportWidth?: number;
+				viewportHeight?: number;
+				currentUrl?: string;
+				controlState?: BrowserControlState;
+			};
+			if (!data?.active || !data.sessionId || !data.webSocketUrl) {
+				return null;
+			}
+			const info: RemoteBrowserSessionInfo = {
+				sessionId: data.sessionId,
+				webSocketUrl: data.webSocketUrl,
+				viewport: {
+					width: data.viewportWidth || 1365,
+					height: data.viewportHeight || 768,
+				},
+				currentUrl: data.currentUrl || "",
+			};
+			setSession(info);
+			sessionRef.current = info;
+			return { session: info, controlState: data.controlState };
+		} catch {
+			return null;
+		}
+	}, []);
+
+	const requestTakeover = useCallback(
+		async (reason?: string): Promise<BrowserControlState | null> => {
+			const s = sessionRef.current;
+			if (!s) return null;
+			try {
+				const res = await fetchWithCsrf(
+					`${getApiBase()}/${s.sessionId}/takeover`,
+					{
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({
+							reason: reason || "User took over browser control",
+						}),
+					},
+				);
+				if (!res.ok) return null;
+				const data = (await res.json()) as {
+					controlState?: BrowserControlState;
+				};
+				return data.controlState ?? null;
+			} catch {
+				return null;
+			}
+		},
+		[],
+	);
+
+	const handbackSession = useCallback(
+		async (note?: string): Promise<BrowserHandbackResponse | null> => {
+			const s = sessionRef.current;
+			if (!s) return null;
+			try {
+				const res = await fetchWithCsrf(
+					`${getApiBase()}/${s.sessionId}/handback`,
+					{
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({ note: note || "" }),
+					},
+				);
+				if (!res.ok) {
+					const errBody = await res
+						.json()
+						.catch(() => ({ error: res.statusText }));
+					throw new Error(errBody.error || `HTTP ${res.status}`);
+				}
+				return (await res.json()) as BrowserHandbackResponse;
+			} catch (e: unknown) {
+				setError(
+					getErrorMessage(e, "Failed to hand browser control back"),
+				);
+				return null;
 			}
 		},
 		[],
@@ -592,6 +699,9 @@ export function useRemoteBrowserSession(): UseRemoteBrowserSessionReturn {
 		isSaving,
 		isLoadingProjects,
 		createSession,
+		attachActiveSession,
+		requestTakeover,
+		handbackSession,
 		closeSession,
 		saveRecording,
 		getRecordingEnvelope,
