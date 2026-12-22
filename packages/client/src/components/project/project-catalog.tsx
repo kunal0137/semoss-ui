@@ -25,6 +25,7 @@ import { CatalogLayout } from "@/components/catalog/catalog-layout";
 import { CatalogSearchBar } from "@/components/catalog/catalog-search-bar";
 import { CatalogTabs } from "@/components/catalog/catalog-tabs";
 import { DeleteEntityDialog } from "@/components/shared/delete-entity-dialog";
+import { useCatalogSort } from "@/features/catalog/use-catalog-sort";
 import {
 	buildAccessFilterParams,
 	type CatalogAccessFilter,
@@ -111,6 +112,13 @@ const CATALOG_PERMISSION_TYPE = {
 	NOTEBOOK: "PROJECT",
 } as const;
 
+/** The fields a project catalog sorts on; the first is the default. */
+const SORT_OPTIONS = [
+	{ value: "PROJECTNAME", label: "Name" },
+	{ value: "DATECREATED", label: "Date Created" },
+	{ value: "DATELASTEDITED", label: "Date Last Edited" },
+];
+
 type TabMode = "Mine" | "Discoverable" | "System";
 
 const SYSTEM_APPS: {
@@ -154,8 +162,8 @@ interface ProjectCatalogProps {
 
 /**
  * A project catalog: the user's projects, bookmarked first, the ones they can
- * discover, and for apps the system apps, with search, sort, filters and a
- * page at a time as the page scrolls.
+ * discover, and for apps the system apps, with search, filters, a sort that is
+ * remembered for each project type, and a page at a time as the page scrolls.
  */
 export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 	const config = CATALOG_CONFIG[type as keyof typeof CATALOG_CONFIG];
@@ -187,8 +195,10 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 
 	const [search, setSearch] = useState("");
 	const debouncedSearch = useDebouncedValue(search);
-	const [sortValue, setSortValue] = useState("PROJECTNAME");
-	const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("ASC");
+	const { sortValue, sortOrder, setSort } = useCatalogSort(
+		`project.${type}`,
+		SORT_OPTIONS,
+	);
 	const [gridStyle, setGridStyle] = useState<"LIST" | "CARD">("LIST");
 
 	const [metaFilters, setMetaFilters] = useState<Record<string, unknown>>({});
@@ -263,6 +273,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 			limit: 15,
 		},
 		[
+			type,
 			tab,
 			debouncedSearch,
 			sortValue,
@@ -306,8 +317,6 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 		setSearch("");
 		setMetaFilters({});
 		setAccess([]);
-		setSortValue("PROJECTNAME");
-		setSortOrder("ASC");
 		setGridStyle("LIST");
 		resetScroll();
 	}, [type, resetScroll]);
@@ -428,7 +437,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 					type === "AUTOMATION" ? (
 						<span className="flex items-center gap-2">
 							{config.name} Catalog
-							<span className="ms-1 self-center rounded border px-1 py-0.5 font-semibold text-[9px] leading-none">
+							<span className="ms-1 self-center rounded border px-1 py-0.5 text-[9px] leading-none font-semibold">
 								BETA
 							</span>
 						</span>
@@ -464,21 +473,13 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						placeholder="Search"
 						sortValue={sortValue}
 						sortOrder={sortOrder}
-						sortOptions={[
-							{ value: "PROJECTNAME", label: "Name" },
-							{ value: "DATECREATED", label: "Date Created" },
-							{
-								value: "DATELASTEDITED",
-								label: "Date Last Edited",
-							},
-						]}
+						sortOptions={SORT_OPTIONS}
 						onSortChange={(value, order) => {
-							if (sortOrder === value && sortValue === order) {
+							if (sortValue === value && sortOrder === order) {
 								return;
 							}
 
-							setSortValue(value);
-							setSortOrder(order);
+							setSort(value, order);
 							resetScroll();
 							getProjects.reset();
 						}}
@@ -550,7 +551,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						{/* Bookmarked Section */}
 						{getFavoriteProjects.data.length > 0 && (
 							<>
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									Bookmarked
 								</p>
 								<CatalogGrid variant={gridStyle}>
@@ -585,7 +586,7 @@ export const ProjectCatalog = ({ type }: ProjectCatalogProps) => {
 						{/* All Section Label */}
 						{Object.entries(metaFilters).length === 0 &&
 							nonBookmarked.length > 0 && (
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									All {config.name}s
 								</p>
 							)}

@@ -27,6 +27,7 @@ import { EngineGridItem } from "@/components/engine/engine-grid-item";
 import { DeleteEntityDialog } from "@/components/shared/delete-entity-dialog";
 import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
+import { useCatalogSort } from "@/features/catalog/use-catalog-sort";
 import { useNavigate } from "@/hooks/useNavigate";
 import {
 	buildAccessFilterParams,
@@ -34,6 +35,12 @@ import {
 	getEngineLabel,
 	isOwnerPermission,
 } from "@/utility/catalog";
+
+/** The fields an engine catalog sorts on; the first is the default. */
+const SORT_OPTIONS = [
+	{ value: "ENGINENAME", label: "Name" },
+	{ value: "DATECREATED", label: "Date Created" },
+];
 
 interface EngineIndexPageProps {
 	/** What the catalog calls one engine, such as "Model" */
@@ -48,7 +55,8 @@ interface EngineIndexPageProps {
 
 /**
  * An engine type's catalog: the user's favorite engines, then every engine
- * they can use or discover, with search, filters, sort and infinite scroll.
+ * they can use or discover, with search, filters, infinite scroll and a sort
+ * that is remembered for each engine type.
  */
 export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 	name,
@@ -81,8 +89,10 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 
 	const [search, setSearch] = useState("");
 	const debouncedSearch = useDebouncedValue(search);
-	const [sortValue, setSortValue] = useState("ENGINENAME");
-	const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("ASC");
+	const { sortValue, sortOrder, setSort } = useCatalogSort(
+		`engine.${type}`,
+		SORT_OPTIONS,
+	);
 	const [gridStyle, setGridStyle] = useState<"LIST" | "CARD">("LIST");
 
 	const [metaFilters, setMetaFilters] = useState<Record<string, unknown>>({});
@@ -183,8 +193,6 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 		setSearch("");
 		setMetaFilters({});
 		setAccess([]);
-		setSortValue("ENGINENAME");
-		setSortOrder("ASC");
 		setGridStyle("LIST");
 		resetScroll();
 	}, [route.type, resetScroll]);
@@ -320,17 +328,13 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 						placeholder="Search"
 						sortValue={sortValue}
 						sortOrder={sortOrder}
-						sortOptions={[
-							{ value: "ENGINENAME", label: "Name" },
-							{ value: "DATECREATED", label: "Date Created" },
-						]}
+						sortOptions={SORT_OPTIONS}
 						onSortChange={(value, order) => {
-							if (sortOrder === value && sortValue === order) {
+							if (sortValue === value && sortOrder === order) {
 								return;
 							}
 
-							setSortValue(value);
-							setSortOrder(order);
+							setSort(value, order);
 							resetScroll();
 							getEngines.reset();
 						}}
@@ -381,7 +385,7 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 						{/* Bookmarked Section */}
 						{getFavoritedEngines.data.length > 0 && (
 							<>
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									Bookmarked
 								</p>
 								<CatalogGrid variant={gridStyle}>
@@ -411,7 +415,7 @@ export const EngineIndexPage: React.FC<EngineIndexPageProps> = ({
 						{/* All Section Label */}
 						{Object.entries(metaFilters).length === 0 &&
 							nonBookmarked.length > 0 && (
-								<p className="font-medium text-sm">
+								<p className="text-sm font-medium">
 									All {route.name}s
 								</p>
 							)}

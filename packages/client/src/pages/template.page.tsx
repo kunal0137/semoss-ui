@@ -18,6 +18,13 @@ import { NavbarHeader } from "@/components/shared/navbar-header";
 import { NavbarLeft } from "@/components/shared/navbar-left";
 import { TemplateCard } from "@/components/templates/template-card";
 import { TYPE_TO_ROUTE } from "@/constants";
+import { useCatalogSort } from "@/features/catalog/use-catalog-sort";
+
+/** The fields templates sort on; the first is the default. */
+const SORT_OPTIONS = [
+	{ value: "PROJECTNAME", label: "Name" },
+	{ value: "DATECREATED", label: "Date Created" },
+];
 
 /**
  * Template Catalog Landing Page
@@ -48,8 +55,10 @@ export const TemplatePage: React.FC = (): React.JSX.Element => {
 
 	const [search, setSearch] = useState("");
 	const debouncedSearch = useDebouncedValue(search);
-	const [sortValue, setSortValue] = useState("PROJECTNAME");
-	const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("ASC");
+	const { sortValue, sortOrder, setSort } = useCatalogSort(
+		"template",
+		SORT_OPTIONS,
+	);
 	const [cloneTemplate, setCloneTemplate] = useState<Project | null>(null);
 
 	const [metaFilters, setMetaFilters] = useState<Record<string, unknown>>({});
@@ -120,17 +129,13 @@ export const TemplatePage: React.FC = (): React.JSX.Element => {
 						placeholder="Search templates"
 						sortValue={sortValue}
 						sortOrder={sortOrder}
-						sortOptions={[
-							{ value: "PROJECTNAME", label: "Name" },
-							{ value: "DATECREATED", label: "Date Created" },
-						]}
+						sortOptions={SORT_OPTIONS}
 						onSortChange={(value, order) => {
 							if (sortOrder === order && sortValue === value) {
 								return;
 							}
 
-							setSortValue(value);
-							setSortOrder(order);
+							setSort(value, order);
 							resetScroll();
 							getTemplates.reset();
 						}}
