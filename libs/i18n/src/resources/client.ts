@@ -41,6 +41,8 @@ export const clientResources: LazyResources = {
 		// client
 		adminTheme: (l) => import(`./locales/${l}/client/adminTheme.json`),
 		catalog: (l) => import(`./locales/${l}/client/catalog.json`),
+		// an app's Logs tab
+		appLogs: (l) => import(`./locales/${l}/client/appLogs.json`),
 		githubApp: (l) => import(`./locales/${l}/client/githubApp.json`),
 		themeEditor: (l) => import(`./locales/${l}/client/themeEditor.json`),
 		// the database workbench's columns panel and CSV upload dialog

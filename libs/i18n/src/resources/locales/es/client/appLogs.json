@@ -1,0 +1,39 @@
+{
+	"search": "Buscar en los mensajes",
+	"time": "Hora",
+	"level": "Nivel",
+	"source": "Origen",
+	"server": "Servidor",
+	"message": "Mensaje",
+	"live": "En Vivo",
+	"refresh": "Actualizar Registros",
+	"allSources": "Todos los Orígenes",
+	"allServers": "Todos los Servidores",
+	"showDetails": "Mostrar Detalles",
+	"showRequest": "Mostrar Esta Solicitud",
+	"oneRequest": "Se muestra una solicitud.",
+	"showAll": "Mostrar Todo",
+	"person": "Persona: {{name}}",
+	"empty": "Ninguna línea coincide con estos filtros.",
+	"loadFailed": "No se pudieron cargar los registros.",
+	"showMore": "Mostrar Más",
+	"narrow": "Se muestran las {{lines}} líneas más recientes. Ajuste los filtros para ver otras.",
+	"infoElsewhere": "Aquí se muestran las advertencias y los errores. Las demás líneas están en el sistema de registros de esta plataforma.",
+	"hours": {
+		"1": "Última Hora",
+		"24": "Últimas 24 Horas",
+		"168": "Últimos 7 Días",
+		"336": "Últimos 14 Días"
+	},
+	"levels": {
+		"INFO": "Todos los Niveles",
+		"WARN": "Advertencias y Errores",
+		"ERROR": "Errores"
+	},
+	"sources": {
+		"PYTHON": "Python",
+		"JAVA": "Java",
+		"PIXEL": "Pixel",
+		"PLATFORM": "SEMOSS"
+	}
+}

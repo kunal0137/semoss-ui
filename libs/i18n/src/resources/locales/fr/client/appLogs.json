@@ -1,0 +1,39 @@
+{
+	"search": "Rechercher dans les messages",
+	"time": "Heure",
+	"level": "Niveau",
+	"source": "Source",
+	"server": "Serveur",
+	"message": "Message",
+	"live": "En Direct",
+	"refresh": "Actualiser les Journaux",
+	"allSources": "Toutes les Sources",
+	"allServers": "Tous les Serveurs",
+	"showDetails": "Afficher les Détails",
+	"showRequest": "Afficher Cette Requête",
+	"oneRequest": "Une seule requête est affichée.",
+	"showAll": "Tout Afficher",
+	"person": "Personne : {{name}}",
+	"empty": "Aucune ligne ne correspond à ces filtres.",
+	"loadFailed": "Impossible de charger les journaux.",
+	"showMore": "Afficher Plus",
+	"narrow": "Les {{lines}} lignes les plus récentes sont affichées. Affinez les filtres pour en voir d'autres.",
+	"infoElsewhere": "Les avertissements et les erreurs sont affichés ici. Les autres lignes se trouvent dans le système de journaux de cette plateforme.",
+	"hours": {
+		"1": "Dernière Heure",
+		"24": "Dernières 24 Heures",
+		"168": "7 Derniers Jours",
+		"336": "14 Derniers Jours"
+	},
+	"levels": {
+		"INFO": "Tous les Niveaux",
+		"WARN": "Avertissements et Erreurs",
+		"ERROR": "Erreurs"
+	},
+	"sources": {
+		"PYTHON": "Python",
+		"JAVA": "Java",
+		"PIXEL": "Pixel",
+		"PLATFORM": "SEMOSS"
+	}
+}

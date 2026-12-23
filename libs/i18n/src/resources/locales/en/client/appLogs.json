@@ -1,0 +1,39 @@
+{
+	"search": "Search messages",
+	"time": "Time",
+	"level": "Level",
+	"source": "Source",
+	"server": "Server",
+	"message": "Message",
+	"live": "Live",
+	"refresh": "Refresh Logs",
+	"allSources": "All Sources",
+	"allServers": "All Servers",
+	"showDetails": "Show Details",
+	"showRequest": "Show This Request",
+	"oneRequest": "Showing one request.",
+	"showAll": "Show All",
+	"person": "Person: {{name}}",
+	"empty": "No log lines match these filters.",
+	"loadFailed": "The logs could not be loaded.",
+	"showMore": "Show More",
+	"narrow": "Showing the newest {{lines}} lines. Narrow the filters to see others.",
+	"infoElsewhere": "Warnings and errors are shown here. Every other line is in this platform's log system.",
+	"hours": {
+		"1": "Last Hour",
+		"24": "Last 24 Hours",
+		"168": "Last 7 Days",
+		"336": "Last 14 Days"
+	},
+	"levels": {
+		"INFO": "All Levels",
+		"WARN": "Warnings and Errors",
+		"ERROR": "Errors"
+	},
+	"sources": {
+		"PYTHON": "Python",
+		"JAVA": "Java",
+		"PIXEL": "Pixel",
+		"PLATFORM": "SEMOSS"
+	}
+}

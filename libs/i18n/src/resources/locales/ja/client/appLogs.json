@@ -1,0 +1,39 @@
+{
+	"search": "メッセージを検索",
+	"time": "時刻",
+	"level": "レベル",
+	"source": "発生元",
+	"server": "サーバー",
+	"message": "メッセージ",
+	"live": "ライブ",
+	"refresh": "ログを更新",
+	"allSources": "すべての発生元",
+	"allServers": "すべてのサーバー",
+	"showDetails": "詳細を表示",
+	"showRequest": "このリクエストを表示",
+	"oneRequest": "1 件のリクエストを表示しています。",
+	"showAll": "すべて表示",
+	"person": "ユーザー: {{name}}",
+	"empty": "条件に一致するログはありません。",
+	"loadFailed": "ログを読み込めませんでした。",
+	"showMore": "さらに表示",
+	"narrow": "最新の {{lines}} 行を表示しています。ほかの行を見るには条件を絞り込んでください。",
+	"infoElsewhere": "ここには警告とエラーが表示されます。それ以外の行は、このプラットフォームのログシステムにあります。",
+	"hours": {
+		"1": "過去 1 時間",
+		"24": "過去 24 時間",
+		"168": "過去 7 日間",
+		"336": "過去 14 日間"
+	},
+	"levels": {
+		"INFO": "すべてのレベル",
+		"WARN": "警告とエラー",
+		"ERROR": "エラー"
+	},
+	"sources": {
+		"PYTHON": "Python",
+		"JAVA": "Java",
+		"PIXEL": "Pixel",
+		"PLATFORM": "SEMOSS"
+	}
+}

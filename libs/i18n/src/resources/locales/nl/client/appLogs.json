@@ -1,0 +1,39 @@
+{
+	"search": "Zoeken in berichten",
+	"time": "Tijd",
+	"level": "Niveau",
+	"source": "Bron",
+	"server": "Server",
+	"message": "Bericht",
+	"live": "Live",
+	"refresh": "Logboeken Vernieuwen",
+	"allSources": "Alle Bronnen",
+	"allServers": "Alle Servers",
+	"showDetails": "Details Tonen",
+	"showRequest": "Dit Verzoek Tonen",
+	"oneRequest": "Er wordt één verzoek getoond.",
+	"showAll": "Alles Tonen",
+	"person": "Persoon: {{name}}",
+	"empty": "Geen logregels voldoen aan deze filters.",
+	"loadFailed": "De logboeken konden niet worden geladen.",
+	"showMore": "Meer Tonen",
+	"narrow": "De nieuwste {{lines}} regels worden getoond. Verfijn de filters om andere te zien.",
+	"infoElsewhere": "Hier staan waarschuwingen en fouten. Alle andere regels staan in het logsysteem van dit platform.",
+	"hours": {
+		"1": "Afgelopen Uur",
+		"24": "Afgelopen 24 Uur",
+		"168": "Afgelopen 7 Dagen",
+		"336": "Afgelopen 14 Dagen"
+	},
+	"levels": {
+		"INFO": "Alle Niveaus",
+		"WARN": "Waarschuwingen en Fouten",
+		"ERROR": "Fouten"
+	},
+	"sources": {
+		"PYTHON": "Python",
+		"JAVA": "Java",
+		"PIXEL": "Pixel",
+		"PLATFORM": "SEMOSS"
+	}
+}
