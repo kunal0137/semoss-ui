@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AgentRunForm } from "./agent-run-form";
+
+const { usePixel } = vi.hoisted(() => ({ usePixel: vi.fn() }));
+
+vi.mock("@semoss/sdk/react", () => ({ usePixel }));
+vi.mock("./engine-picker-field", () => ({
+	EnginePickerField: () => <div data-testid="model" />,
+}));
+vi.mock("./project-select", () => ({
+	AutomationProjectSelect: () => <div data-testid="agent" />,
+}));
+vi.mock("./pill-input", () => ({ BoundInput: () => null }));
+
+let root: Root;
+let container: HTMLDivElement;
+
+/** Whether the form asks for a model, given what the agent's metadata says. */
+async function asksForModel(metadata: Record<string, unknown> | null) {
+	usePixel.mockReturnValue({ data: metadata });
+	await act(async () =>
+		root.render(
+			<AgentRunForm
+				config={{ workspaceId: "a1", engineId: "", command: "" }}
+				upstreamVars={[]}
+				onChange={vi.fn()}
+			/>,
+		),
+	);
+	return container.querySelector("[data-testid=model]") !== null;
+}
+
+beforeEach(() => {
+	container = document.createElement("div");
+	root = createRoot(container);
+});
+afterEach(() => act(() => root.unmount()));
+
+describe("AgentRunForm", () => {
+	it("asks for a model only for an agent the platform runs", async () => {
+		expect(await asksForModel(null)).toBe(true);
+		expect(await asksForModel({})).toBe(true);
+		expect(await asksForModel({ external_agent: "true" })).toBe(false);
+		expect(usePixel.mock.lastCall?.[0]).toBe(
+			'GetProjectMetadata(project=["a1"], metaKeys=["external_agent"]);',
+		);
+	});
+});

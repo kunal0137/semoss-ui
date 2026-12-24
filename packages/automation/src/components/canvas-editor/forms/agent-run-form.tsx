@@ -1,3 +1,4 @@
+import { usePixel } from "@semoss/sdk/react";
 import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import type { AgentRunConfig } from "../../../domain/automation.types";
 import { EnginePickerField } from "./engine-picker-field";
@@ -19,6 +20,17 @@ export function AgentRunForm({
 	onChange,
 	readOnly = false,
 }: AgentRunFormProps) {
+	const { data: agent } = usePixel<{
+		external_agent?: string | boolean;
+	} | null>(
+		config.workspaceId
+			? `GetProjectMetadata(project=${JSON.stringify([config.workspaceId])}, metaKeys=["external_agent"]);`
+			: "",
+		{ data: null },
+	);
+	// an agent that runs elsewhere keeps its own model
+	const isExternal = String(agent?.external_agent) === "true";
+
 	return (
 		<div className="flex flex-col gap-4">
 			<Field>
@@ -42,28 +54,31 @@ export function AgentRunForm({
 					}
 				/>
 				<FieldDescription>
-					Only SEMOSS agents you can access are shown.
+					Only agents you can access are shown.
 				</FieldDescription>
 			</Field>
-			<EnginePickerField
-				label="Execution model"
-				name={config.engineName ?? ""}
-				value={config.engineId}
-				engineTypes={["MODEL"]}
-				excludedEngineSubtypes={["TYPESAFE"]}
-				excludedCapabilities={["RERANKING"]}
-				required
-				disabled={readOnly}
-				description="The selected model runs this agent for every automation run."
-				onChange={(engine) =>
-					onChange({
-						...config,
-						engineId: engine.engine_id,
-						engineName:
-							engine.engine_display_name ?? engine.engine_name,
-					})
-				}
-			/>
+			{isExternal ? null : (
+				<EnginePickerField
+					label="Execution model"
+					name={config.engineName ?? ""}
+					value={config.engineId}
+					engineTypes={["MODEL"]}
+					excludedEngineSubtypes={["TYPESAFE"]}
+					excludedCapabilities={["RERANKING"]}
+					required
+					disabled={readOnly}
+					description="The selected model runs this agent for every automation run."
+					onChange={(engine) =>
+						onChange({
+							...config,
+							engineId: engine.engine_id,
+							engineName:
+								engine.engine_display_name ??
+								engine.engine_name,
+						})
+					}
+				/>
+			)}
 			<BoundInput
 				label="Instruction"
 				required
