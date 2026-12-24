@@ -42,6 +42,7 @@ const type = (testId: string, value: string) =>
 const pixels = (): string[] => mocks.run.mock.calls.map(([pixel]) => pixel);
 
 const ADDRESS = "https://agent.example.com";
+const TOKEN_ADDRESS = "https://login.example.com/token";
 
 beforeEach(() => {
 	mocks.run.mockReset();
@@ -60,12 +61,12 @@ describe("an external agent's pixels", () => {
 	it("sends only what the sign in uses", () => {
 		const token = { ...connection, authToken: 'a"b' };
 		expect(buildTestExternalAgentPixel(token)).toBe(
-			`TestExternalAgent(address=["${ADDRESS}"], authType=["none"], authHeader=[""], authToken=[""]);`,
+			`TestExternalAgent(address=["${ADDRESS}"], protocol=["card"], authType=["none"]);`,
 		);
 		expect(
 			buildSetExternalAgentPixel("a1", { ...token, authType: "bearer" }),
 		).toBe(
-			`SetExternalAgent(workspaceId=["a1"], address=["${ADDRESS}"], authType=["bearer"], authHeader=[""], authToken=["a\\"b"]);`,
+			`SetExternalAgent(workspaceId=["a1"], address=["${ADDRESS}"], protocol=["card"], authType=["bearer"], authToken=["a\\"b"]);`,
 		);
 		expect(
 			buildAddExternalAgentPixel("My agent", "", {
@@ -73,7 +74,26 @@ describe("an external agent's pixels", () => {
 				authType: "api_key",
 			}),
 		).toBe(
-			`AddExternalAgent(name=["My agent"], description=[""], address=["${ADDRESS}"], authType=["api_key"], authHeader=["X-API-Key"], authToken=["a\\"b"]);`,
+			`AddExternalAgent(name=["My agent"], description=[""], address=["${ADDRESS}"], protocol=["card"], authType=["api_key"], authHeader=["X-API-Key"], authToken=["a\\"b"]);`,
+		);
+	});
+
+	it("sends what an OAuth client and an agent without a card need", () => {
+		expect(
+			buildTestExternalAgentPixel(
+				{
+					...connection,
+					protocol: "http_json_0.3",
+					authType: "oauth",
+					authToken: "s",
+					tokenAddress: ` ${TOKEN_ADDRESS} `,
+					clientId: "c",
+					scope: "a b",
+				},
+				"a1",
+			),
+		).toBe(
+			`TestExternalAgent(address=["${ADDRESS}"], protocol=["http_json_0.3"], authType=["oauth"], authToken=["s"], tokenAddress=["${TOKEN_ADDRESS}"], clientId=["c"], scope=["a b"], workspaceId=["a1"]);`,
 		);
 	});
 
@@ -93,6 +113,14 @@ describe("an external agent's pixels", () => {
 				authToken: "k",
 			}),
 		).toBe(false);
+		const oauth = {
+			...connection,
+			authType: "oauth" as const,
+			authToken: "s",
+			tokenAddress: TOKEN_ADDRESS,
+		};
+		expect(isConnectionComplete(oauth)).toBe(false);
+		expect(isConnectionComplete({ ...oauth, clientId: "c" })).toBe(true);
 	});
 });
 
@@ -107,13 +135,18 @@ describe("connecting an external agent", () => {
 		mocks.run.mockResolvedValueOnce({
 			errors: [],
 			pixelReturn: [
-				{ output: { name: "Weather", description: "Forecasts" } },
+				{
+					output: {
+						name: "Weather (v2.1)",
+						description: "Forecasts",
+					},
+				},
 			],
 		});
 		fireEvent.click(screen.getByTestId("external-agent-test"));
 		await screen.findByTestId("external-agent-found");
 		expect(screen.getByTestId("external-agent-name")).toHaveValue(
-			"Weather",
+			"Weather v2 1",
 		);
 		expect(screen.getByTestId("external-agent-description")).toHaveValue(
 			"Forecasts",
@@ -126,7 +159,7 @@ describe("connecting an external agent", () => {
 		fireEvent.click(screen.getByTestId("external-agent-create"));
 		await waitFor(() => expect(onCreated).toHaveBeenCalledWith("agent-1"));
 		expect(pixels()[1]).toContain(
-			'AddExternalAgent(name=["Weather"], description=["Forecasts"]',
+			'AddExternalAgent(name=["Weather v2 1"], description=["Forecasts"]',
 		);
 	});
 
@@ -145,6 +178,22 @@ describe("connecting an external agent", () => {
 		expect(
 			screen.queryByTestId("external-agent-found"),
 		).not.toBeInTheDocument();
+	});
+
+	it("shows what an agent without a card is called with", async () => {
+		render(<NewExternalAgentForm onCreated={vi.fn()} />);
+		type("external-agent-address", ADDRESS);
+		mocks.run.mockResolvedValueOnce({
+			errors: [],
+			pixelReturn: [{ output: { name: "", protocol: "jsonrpc_0.3" } }],
+		});
+		fireEvent.click(screen.getByTestId("external-agent-test"));
+		expect(
+			await screen.findByTestId("external-agent-found"),
+		).toHaveTextContent("A2A 0.3, JSON-RPC");
+		// it says no name of its own, so the person gives it one
+		expect(screen.getByTestId("external-agent-name")).toHaveValue("");
+		expect(screen.getByTestId("external-agent-create")).toBeDisabled();
 	});
 
 	it("shows why a test failed", async () => {
@@ -182,6 +231,31 @@ describe("editing an external agent", () => {
 
 		type("external-agent-address", "https://other.example.com");
 		expect(screen.getByTestId("external-agent-test")).toBeDisabled();
+		expect(screen.getByTestId("external-agent-save")).toBeDisabled();
+		type("external-agent-token", "new");
+		expect(screen.getByTestId("external-agent-save")).toBeEnabled();
+	});
+
+	it("asks for the secret again when it would go elsewhere", () => {
+		mocks.usePixel.mockReturnValue({
+			...saved,
+			data: {
+				...saved.data,
+				auth_type: "oauth",
+				protocol: "http_json_1.0",
+				token_address: TOKEN_ADDRESS,
+				client_id: "c",
+				scope: "read",
+			},
+		});
+		render(<EditExternalAgent workspaceId="a1" name="A" isOwner />);
+		expect(screen.getByTestId("external-agent-scope")).toHaveValue("read");
+		type("external-agent-scope", "write");
+		expect(screen.getByTestId("external-agent-save")).toBeEnabled();
+		type("external-agent-client-id", "other");
+		expect(screen.getByTestId("external-agent-save")).toBeDisabled();
+		type("external-agent-client-id", "c");
+		type("external-agent-token-address", `${TOKEN_ADDRESS}/2`);
 		expect(screen.getByTestId("external-agent-save")).toBeDisabled();
 		type("external-agent-token", "new");
 		expect(screen.getByTestId("external-agent-save")).toBeEnabled();

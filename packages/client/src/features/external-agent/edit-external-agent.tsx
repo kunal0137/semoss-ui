@@ -14,10 +14,11 @@ import { toast } from "@semoss/ui/toast";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	buildSetExternalAgentPixel,
-	EMPTY_EXTERNAL_AGENT_CONNECTION,
 	type ExternalAgentConnection,
 	isConnectionComplete,
+	keepsSavedToken,
 	type SavedExternalAgent,
+	toConnection,
 } from "./external-agent-connection";
 import { ExternalAgentConnectionFields } from "./external-agent-connection-fields";
 
@@ -63,20 +64,8 @@ export const EditExternalAgent = ({
 	}
 
 	const current = saved.data;
-	const value: ExternalAgentConnection = edited ?? {
-		address: current.address,
-		authType: current.auth_type,
-		authHeader:
-			current.auth_header || EMPTY_EXTERNAL_AGENT_CONNECTION.authHeader,
-		authToken: "",
-	};
-	// the saved token only goes to the address and sign in it was entered for
-	const hasSavedToken =
-		Boolean(current.auth_token) &&
-		value.address.trim() === current.address &&
-		value.authType === current.auth_type &&
-		(value.authType !== "api_key" ||
-			value.authHeader.trim() === current.auth_header);
+	const value = edited ?? toConnection(current);
+	const hasSavedToken = keepsSavedToken(current, value);
 
 	const handleSave = async (): Promise<void> => {
 		setIsSaving(true);

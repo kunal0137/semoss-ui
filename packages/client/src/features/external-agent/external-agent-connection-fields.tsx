@@ -23,9 +23,11 @@ import { Spinner } from "@semoss/ui/spinner";
 import { getErrorMessage } from "@semoss/utility/error";
 import {
 	buildTestExternalAgentPixel,
+	EXTERNAL_AGENT_PROTOCOL_LABELS,
 	type ExternalAgentAuthType,
 	type ExternalAgentCard,
 	type ExternalAgentConnection,
+	type ExternalAgentProtocol,
 	isConnectionComplete,
 } from "./external-agent-connection";
 
@@ -76,7 +78,23 @@ export const ExternalAgentConnectionFields = ({
 		{ value: "none", label: t("external.connection.none") },
 		{ value: "bearer", label: t("external.connection.bearer") },
 		{ value: "api_key", label: t("external.connection.apiKey") },
+		{ value: "oauth", label: t("external.connection.oauth") },
 	];
+	const protocols: { value: ExternalAgentProtocol; label: string }[] = [
+		{ value: "card", label: t("external.connection.fromCard") },
+		...Object.entries(EXTERNAL_AGENT_PROTOCOL_LABELS).map(
+			([protocol, label]) => ({
+				value: protocol as ExternalAgentProtocol,
+				label,
+			}),
+		),
+	];
+	const tokenLabel = {
+		none: "",
+		bearer: t("external.connection.token"),
+		api_key: t("external.connection.key"),
+		oauth: t("external.connection.clientSecret"),
+	}[value.authType];
 
 	const handleChange = (next: Partial<ExternalAgentConnection>): void => {
 		// what the last test found is not about the new connection
@@ -113,6 +131,7 @@ export const ExternalAgentConnectionFields = ({
 					t("external.connection.skills", {
 						skills: card.skills.join(", "),
 					}),
+				card.protocol && EXTERNAL_AGENT_PROTOCOL_LABELS[card.protocol],
 			].filter(Boolean)
 		: [];
 
@@ -127,11 +146,13 @@ export const ExternalAgentConnectionFields = ({
 						htmlFor={`${id}-address`}
 						label={t("external.connection.address")}
 						required
-						description={t(
-							canSetAddress
-								? "external.connection.addressHint"
-								: "external.connection.adminOnly",
-						)}
+						description={
+							!canSetAddress
+								? t("external.connection.adminOnly")
+								: value.protocol === "card"
+									? t("external.connection.addressHint")
+									: t("external.connection.directHint")
+						}
 					>
 						<Input
 							id={`${id}-address`}
@@ -145,6 +166,41 @@ export const ExternalAgentConnectionFields = ({
 							}
 							data-testid="external-agent-address"
 						/>
+					</ImportField>
+				</ImportGridItem>
+				<ImportGridItem>
+					<ImportField
+						htmlFor={`${id}-protocol`}
+						label={t("external.connection.protocol")}
+					>
+						<Select
+							items={protocols}
+							value={value.protocol}
+							disabled={isLocked}
+							onValueChange={(protocol) =>
+								handleChange({
+									protocol: protocol as ExternalAgentProtocol,
+								})
+							}
+						>
+							<SelectTrigger
+								id={`${id}-protocol`}
+								className="w-full"
+								data-testid="external-agent-protocol"
+							>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{protocols.map((protocol) => (
+									<SelectItem
+										key={protocol.value}
+										value={protocol.value}
+									>
+										{protocol.label}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
 					</ImportField>
 				</ImportGridItem>
 				<ImportGridItem>
@@ -205,15 +261,57 @@ export const ExternalAgentConnectionFields = ({
 						</ImportField>
 					</ImportGridItem>
 				) : null}
+				{value.authType === "oauth" ? (
+					<>
+						<ImportGridItem wide>
+							<ImportField
+								htmlFor={`${id}-token-address`}
+								label={t("external.connection.tokenAddress")}
+								required
+							>
+								<Input
+									id={`${id}-token-address`}
+									type="url"
+									value={value.tokenAddress}
+									placeholder="https://login.example.com/oauth2/token"
+									autoComplete="off"
+									disabled={isLocked}
+									onChange={(event) =>
+										handleChange({
+											tokenAddress: event.target.value,
+										})
+									}
+									data-testid="external-agent-token-address"
+								/>
+							</ImportField>
+						</ImportGridItem>
+						<ImportGridItem>
+							<ImportField
+								htmlFor={`${id}-client-id`}
+								label={t("external.connection.clientId")}
+								required
+							>
+								<Input
+									id={`${id}-client-id`}
+									value={value.clientId}
+									autoComplete="off"
+									disabled={isLocked}
+									onChange={(event) =>
+										handleChange({
+											clientId: event.target.value,
+										})
+									}
+									data-testid="external-agent-client-id"
+								/>
+							</ImportField>
+						</ImportGridItem>
+					</>
+				) : null}
 				{value.authType !== "none" ? (
-					<ImportGridItem wide={value.authType === "api_key"}>
+					<ImportGridItem wide={value.authType === "bearer"}>
 						<ImportField
 							htmlFor={`${id}-token`}
-							label={t(
-								value.authType === "api_key"
-									? "external.connection.key"
-									: "external.connection.token",
-							)}
+							label={tokenLabel}
 							required={!hasSavedToken}
 							description={
 								hasSavedToken
@@ -234,6 +332,26 @@ export const ExternalAgentConnectionFields = ({
 									})
 								}
 								data-testid="external-agent-token"
+							/>
+						</ImportField>
+					</ImportGridItem>
+				) : null}
+				{value.authType === "oauth" ? (
+					<ImportGridItem wide>
+						<ImportField
+							htmlFor={`${id}-scope`}
+							label={t("external.connection.scope")}
+							description={t("external.connection.scopeHint")}
+						>
+							<Input
+								id={`${id}-scope`}
+								value={value.scope}
+								autoComplete="off"
+								disabled={isLocked}
+								onChange={(event) =>
+									handleChange({ scope: event.target.value })
+								}
+								data-testid="external-agent-scope"
 							/>
 						</ImportField>
 					</ImportGridItem>
@@ -266,9 +384,11 @@ export const ExternalAgentConnectionFields = ({
 						>
 							<CircleCheckIcon aria-hidden="true" />
 							<AlertTitle>
-								{t("external.connection.found", {
-									name: card.name,
-								})}
+								{card.name
+									? t("external.connection.found", {
+											name: card.name,
+										})
+									: t("external.connection.connected")}
 							</AlertTitle>
 							{facts.length > 0 ? (
 								<AlertDescription>

@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { getResourceNameError } from "@semoss/sdk";
+import { getResourceNameError, toResourceName } from "@semoss/sdk";
 import { useSessionInsight } from "@semoss/sdk/react";
 import {
 	ImportActions,
@@ -82,7 +82,8 @@ export const NewExternalAgentForm = ({
 				value={connection}
 				onChange={setConnection}
 				onTested={(card) => {
-					setName((current) => current || card.name);
+					// its own name can hold what names here cannot
+					setName((current) => current || toResourceName(card.name));
 					setDescription(
 						(current) => current || (card.description ?? ""),
 					);

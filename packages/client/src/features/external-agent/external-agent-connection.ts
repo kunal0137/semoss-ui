@@ -1,19 +1,46 @@
 /** How an external agent is signed in to. */
-export type ExternalAgentAuthType = "none" | "bearer" | "api_key";
+export type ExternalAgentAuthType = "none" | "bearer" | "api_key" | "oauth";
+
+/** What an external agent speaks: `card` when its card says it. */
+export type ExternalAgentProtocol =
+	| "card"
+	| "jsonrpc_1.0"
+	| "http_json_1.0"
+	| "jsonrpc_0.3"
+	| "http_json_0.3";
+
+/** The names of what an agent without a card can speak, best first. */
+export const EXTERNAL_AGENT_PROTOCOL_LABELS: Record<
+	Exclude<ExternalAgentProtocol, "card">,
+	string
+> = {
+	"jsonrpc_1.0": "A2A 1.0, JSON-RPC",
+	"http_json_1.0": "A2A 1.0, HTTP+JSON",
+	"jsonrpc_0.3": "A2A 0.3, JSON-RPC",
+	"http_json_0.3": "A2A 0.3, HTTP+JSON",
+};
 
 /** An external agent's connection as its form holds it. */
 export interface ExternalAgentConnection {
 	/** The agent's address, or its agent card's. */
 	address: string;
+	/** What it speaks at the address. */
+	protocol: ExternalAgentProtocol;
 	/** How it is signed in to. */
 	authType: ExternalAgentAuthType;
 	/** The header an API key goes in. */
 	authHeader: string;
-	/** The token or key. Empty keeps the saved one. */
+	/** The token, key or client secret. Empty keeps the saved one. */
 	authToken: string;
+	/** Where an OAuth client gets its tokens. */
+	tokenAddress: string;
+	/** The OAuth client's id. */
+	clientId: string;
+	/** The scope it asks for. */
+	scope: string;
 }
 
-/** What an external agent says about itself in its card. */
+/** What an external agent says about itself; without a card it has no name. */
 export interface ExternalAgentCard {
 	/** The agent's name. */
 	name: string;
@@ -25,6 +52,8 @@ export interface ExternalAgentCard {
 	provider?: string;
 	/** The names of what it can do. */
 	skills?: string[];
+	/** What it is called with. */
+	protocol?: Exclude<ExternalAgentProtocol, "card">;
 }
 
 /** An external agent's saved connection. The token is never sent back. */
@@ -33,26 +62,97 @@ export interface SavedExternalAgent {
 	workspace_id: string;
 	/** Its address. */
 	address: string;
+	/** What it speaks there. */
+	protocol?: ExternalAgentProtocol;
 	/** How it is signed in to. */
 	auth_type: ExternalAgentAuthType;
 	/** The header an API key goes in. */
 	auth_header?: string;
 	/** A mask when a token is saved. */
 	auth_token?: string;
+	/** Where its OAuth client gets tokens. */
+	token_address?: string;
+	/** The OAuth client's id. */
+	client_id?: string;
+	/** The scope it asks for. */
+	scope?: string;
 }
 
 /** The connection a new external agent starts from. */
 export const EMPTY_EXTERNAL_AGENT_CONNECTION: ExternalAgentConnection = {
 	address: "",
+	protocol: "card",
 	authType: "none",
 	authHeader: "X-API-Key",
 	authToken: "",
+	tokenAddress: "",
+	clientId: "",
+	scope: "",
 };
 
-/** The connection as pixel arguments. */
+/** The connection as pixel arguments, with only what its sign in uses. */
 const connectionArguments = (connection: ExternalAgentConnection): string => {
-	const { address, authType, authHeader, authToken } = connection;
-	return `address=${JSON.stringify([address.trim()])}, authType=${JSON.stringify([authType])}, authHeader=${JSON.stringify([authType === "api_key" ? authHeader.trim() : ""])}, authToken=${JSON.stringify([authType === "none" ? "" : authToken.trim()])}`;
+	const { authType } = connection;
+	const values: Record<string, string> = {
+		address: connection.address,
+		protocol: connection.protocol,
+		authType,
+	};
+	if (authType === "api_key") values.authHeader = connection.authHeader;
+	if (authType !== "none") values.authToken = connection.authToken;
+	if (authType === "oauth") {
+		values.tokenAddress = connection.tokenAddress;
+		values.clientId = connection.clientId;
+		values.scope = connection.scope;
+	}
+	return Object.entries(values)
+		.map(([key, value]) => `${key}=${JSON.stringify([value.trim()])}`)
+		.join(", ");
+};
+
+/**
+ * A saved connection as its form holds it, without the token.
+ *
+ * @param saved - The saved connection.
+ * @returns The connection to edit.
+ */
+export const toConnection = (
+	saved: SavedExternalAgent,
+): ExternalAgentConnection => ({
+	address: saved.address,
+	protocol: saved.protocol ?? "card",
+	authType: saved.auth_type,
+	authHeader: saved.auth_header || EMPTY_EXTERNAL_AGENT_CONNECTION.authHeader,
+	authToken: "",
+	tokenAddress: saved.token_address ?? "",
+	clientId: saved.client_id ?? "",
+	scope: saved.scope ?? "",
+});
+
+/**
+ * Whether the saved token still goes with a connection. It is only for the
+ * address and sign in it was entered for, and an OAuth client's secret only
+ * for its token address and client.
+ *
+ * @param saved - The saved connection.
+ * @param connection - The connection as edited.
+ * @returns True when no token needs entering.
+ */
+export const keepsSavedToken = (
+	saved: SavedExternalAgent,
+	connection: ExternalAgentConnection,
+): boolean => {
+	const { address, authType, authHeader, tokenAddress, clientId } =
+		connection;
+	return (
+		Boolean(saved.auth_token) &&
+		address.trim() === saved.address &&
+		authType === saved.auth_type &&
+		(authType !== "api_key" || authHeader.trim() === saved.auth_header) &&
+		(authType !== "oauth" ||
+			(tokenAddress.trim() === saved.token_address &&
+				clientId.trim() === saved.client_id))
+	);
 };
 
 /**
@@ -112,5 +212,8 @@ export const isConnectionComplete = (
 			(connection.authType === "none" ||
 				connection.authToken.trim() ||
 				hasSavedToken) &&
-			(connection.authType !== "api_key" || connection.authHeader.trim()),
+			(connection.authType !== "api_key" ||
+				connection.authHeader.trim()) &&
+			(connection.authType !== "oauth" ||
+				(connection.tokenAddress.trim() && connection.clientId.trim())),
 	);
