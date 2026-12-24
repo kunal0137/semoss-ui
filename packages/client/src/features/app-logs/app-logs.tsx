@@ -1,18 +1,16 @@
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
+import { Alert, AlertDescription, AlertTitle } from "@semoss/ui/alert";
+import { Button } from "@semoss/ui/button";
+import { Skeleton } from "@semoss/ui/skeleton";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-	Button,
-	P,
-	Skeleton,
 	Table,
 	TableBody,
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@semoss/ui/next";
+} from "@semoss/ui/table";
+import { P } from "@semoss/ui/typography";
 import { APP_LOG_MAX_LINES, type AppLogFilters } from "@/api/app-logs";
 import { AppLogRow } from "./app-log-row";
 import { AppLogsFilterBar } from "./app-logs-filter-bar";
@@ -110,7 +108,7 @@ export const AppLogs = ({ projectId }: AppLogsProps): ReactElement => {
 					))}
 				</div>
 			) : lines.length === 0 ? (
-				<P className="py-12 text-center text-muted-foreground text-sm">
+				<P className="text-muted-foreground py-12 text-center text-sm">
 					{t("empty")}
 				</P>
 			) : (
@@ -142,8 +140,7 @@ export const AppLogs = ({ projectId }: AppLogsProps): ReactElement => {
 							))}
 						</TableBody>
 					</Table>
-					{lines.length < limit ? null : limit <
-						APP_LOG_MAX_LINES ? (
+					{lines.length < limit ? null : limit < APP_LOG_MAX_LINES ? (
 						<Button
 							type="button"
 							variant="outline"
@@ -156,7 +153,7 @@ export const AppLogs = ({ projectId }: AppLogsProps): ReactElement => {
 							{t("showMore")}
 						</Button>
 					) : (
-						<P className="text-center text-muted-foreground text-sm">
+						<P className="text-muted-foreground text-center text-sm">
 							{t("narrow", { lines: APP_LOG_MAX_LINES })}
 						</P>
 					)}

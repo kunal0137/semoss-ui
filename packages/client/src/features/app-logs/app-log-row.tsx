@@ -1,7 +1,9 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "@semoss/i18n";
-import { Badge, Button, TableCell, TableRow } from "@semoss/ui/next";
+import { Badge } from "@semoss/ui/badge";
+import { Button } from "@semoss/ui/button";
+import { TableCell, TableRow } from "@semoss/ui/table";
 import { formatLocalDateTime } from "@semoss/utility/date";
 import type { AppLogLine } from "@/api/app-logs";
 
@@ -45,7 +47,7 @@ export const AppLogRow = ({
 						)}
 					</Button>
 				</TableCell>
-				<TableCell className="whitespace-nowrap align-top text-muted-foreground text-sm">
+				<TableCell className="text-muted-foreground align-top text-sm whitespace-nowrap">
 					{formatLocalDateTime(line.timestamp, "MMM D, HH:mm:ss.SSS")}
 				</TableCell>
 				<TableCell className="align-top">
@@ -56,10 +58,10 @@ export const AppLogRow = ({
 				<TableCell className="align-top text-sm">
 					{t(`sources.${line.source}`, { defaultValue: line.source })}
 				</TableCell>
-				<TableCell className="whitespace-nowrap align-top text-sm">
+				<TableCell className="align-top text-sm whitespace-nowrap">
 					{line.pod}
 				</TableCell>
-				<TableCell className="w-full whitespace-pre-wrap break-words align-top font-mono text-sm">
+				<TableCell className="w-full align-top font-mono text-sm break-words whitespace-pre-wrap">
 					{line.message}
 				</TableCell>
 			</TableRow>
@@ -68,13 +70,15 @@ export const AppLogRow = ({
 					<TableCell />
 					<TableCell colSpan={5} className="text-sm">
 						{line.details ? (
-							<pre className="mb-3 max-h-96 overflow-auto rounded-md bg-muted p-3 font-mono text-sm">
+							<pre className="bg-muted mb-3 max-h-96 overflow-auto rounded-md p-3 font-mono text-sm">
 								{line.details}
 							</pre>
 						) : null}
-						<div className="flex flex-wrap items-center gap-3 text-muted-foreground">
+						<div className="text-muted-foreground flex flex-wrap items-center gap-3">
 							{line.userId ? (
-								<span>{t("person", { name: line.userId })}</span>
+								<span>
+									{t("person", { name: line.userId })}
+								</span>
 							) : null}
 							{requestId ? (
 								<Button
