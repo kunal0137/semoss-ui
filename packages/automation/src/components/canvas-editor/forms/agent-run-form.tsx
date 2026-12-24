@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { usePixel } from "@semoss/sdk/react";
 import { Field, FieldDescription, FieldLabel } from "@semoss/ui/field";
 import type { AgentRunConfig } from "../../../domain/automation.types";
@@ -29,7 +30,19 @@ export function AgentRunForm({
 		{ data: null },
 	);
 	// an agent that runs elsewhere keeps its own model
-	const isExternal = String(agent?.external_agent) === "true";
+	const isExternal = agent
+		? String(agent.external_agent) === "true"
+		: config.externalAgent === true;
+
+	// the step remembers it, so that it is complete without a model
+	useEffect(() => {
+		if (readOnly || isExternal === (config.externalAgent === true)) return;
+		onChange({
+			...config,
+			externalAgent: isExternal,
+			...(isExternal ? { engineId: "", engineName: undefined } : {}),
+		});
+	}, [config, isExternal, onChange, readOnly]);
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -50,6 +63,7 @@ export function AgentRunForm({
 							...config,
 							workspaceId,
 							workspaceName,
+							externalAgent: false,
 						})
 					}
 				/>

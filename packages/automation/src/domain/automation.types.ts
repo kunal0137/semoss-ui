@@ -130,6 +130,8 @@ export interface AgentRunConfig {
 	workspaceName?: string;
 	engineId: string;
 	engineName?: string;
+	/** Whether the agent runs outside the platform, on a model of its own. */
+	externalAgent?: boolean;
 	command: string;
 }
 

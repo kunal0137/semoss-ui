@@ -504,6 +504,7 @@ function defaultCanvasConfig(
 		return {
 			workspaceId: stringValue(config.workspaceId),
 			engineId,
+			externalAgent: config.externalAgent === true,
 			command: stringValue(config.command),
 		};
 	}
@@ -801,6 +802,11 @@ function mergeCanvasConfig(
 		const command = getConfigValue(config, "command");
 		if (typeof workspaceId === "string") next.workspaceId = workspaceId;
 		if (typeof command === "string") next.command = command;
+		if (getConfigValue(config, "externalAgent") === true) {
+			next.externalAgent = true;
+		} else {
+			delete next.externalAgent;
+		}
 		next.wait = true;
 	}
 	if (type === "app.pixel") {
@@ -1193,7 +1199,11 @@ export function validateCanvasWorkflowNode(
 			const missing =
 				value === undefined ||
 				(typeof value === "string" && value.trim() === "");
-			if (schema.required && missing) {
+			// an agent that runs elsewhere keeps its own model
+			const required =
+				schema.required &&
+				!(key === "engineId" && config.externalAgent === true);
+			if (required && missing) {
 				return [`${schema.label} is required`];
 			}
 			if (

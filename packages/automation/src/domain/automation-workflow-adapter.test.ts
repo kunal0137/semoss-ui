@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type {
+	AgentRunConfig,
 	AutomationNode,
 	DatabaseEngineConfig,
 	DataExtractConfig,
@@ -176,6 +177,16 @@ const TEST_NODE_DEFINITIONS: readonly AutomationNodeDefinition[] = [
 		false,
 	),
 	definition("developer.python", "developer", "Python", {}),
+	{
+		...definition("agent.run", "agent", "Run agent", {
+			workspaceId: "",
+			engineId: "",
+			command: "",
+		}),
+		configSchema: {
+			engineId: { type: "engine", label: "Engine", required: true },
+		},
+	},
 ];
 
 beforeAll(() => {
@@ -256,6 +267,53 @@ describe("database query limit", () => {
 		expect(reloadedQuery?.config).toMatchObject({
 			parameters: JSON.stringify([parameterReference]),
 		});
+	});
+});
+
+describe("agent step", () => {
+	const agentStep = (config: Partial<AgentRunConfig>) => {
+		const step = node("agent.run");
+		return {
+			...step,
+			config: {
+				...(step.config as AgentRunConfig),
+				workspaceId: "agent-1",
+				command: "Hello",
+				...config,
+			},
+		};
+	};
+
+	it("needs a model unless the agent runs outside the platform", () => {
+		expect(validateCanvasWorkflowNode(agentStep({}))).toContain(
+			"Engine is required",
+		);
+		expect(
+			validateCanvasWorkflowNode(agentStep({ externalAgent: true })),
+		).not.toContain("Engine is required");
+	});
+
+	it("remembers an external agent, and forgets it once another is chosen", () => {
+		const saved = documentOf([agentStep({ externalAgent: true })]);
+		expect(saved.graph.nodes[0]?.config.externalAgent).toBe(true);
+
+		const opened = canvasDocumentFromWorkflow(saved).steps.find(
+			({ workflowType }) => workflowType === "agent.run",
+		) as AutomationNode;
+		expect(opened.config).toMatchObject({ externalAgent: true });
+
+		const changed = documentOf([
+			{
+				...opened,
+				config: {
+					...(opened.config as AgentRunConfig),
+					externalAgent: false,
+				},
+			},
+		]);
+		expect(changed.graph.nodes[0]?.config).not.toHaveProperty(
+			"externalAgent",
+		);
 	});
 });
 
