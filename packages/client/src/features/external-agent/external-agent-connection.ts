@@ -38,6 +38,10 @@ export interface ExternalAgentConnection {
 	clientId: string;
 	/** The scope it asks for. */
 	scope: string;
+	/** The id of the guardrail that checks messages and replies, or empty. */
+	guardrailId: string;
+	/** Its name. */
+	guardrailName: string;
 }
 
 /** What an external agent says about itself; without a card it has no name. */
@@ -76,6 +80,10 @@ export interface SavedExternalAgent {
 	client_id?: string;
 	/** The scope it asks for. */
 	scope?: string;
+	/** The id of its guardrail, or empty. */
+	guardrail?: string;
+	/** The guardrail's name. */
+	guardrail_name?: string;
 }
 
 /** The connection a new external agent starts from. */
@@ -88,6 +96,8 @@ export const EMPTY_EXTERNAL_AGENT_CONNECTION: ExternalAgentConnection = {
 	tokenAddress: "",
 	clientId: "",
 	scope: "",
+	guardrailId: "",
+	guardrailName: "",
 };
 
 /** The connection as pixel arguments, with only what its sign in uses. */
@@ -110,6 +120,10 @@ const connectionArguments = (connection: ExternalAgentConnection): string => {
 		.join(", ");
 };
 
+/** The guardrail as a pixel argument; `none` takes a saved one off. */
+const guardrailArgument = ({ guardrailId }: ExternalAgentConnection): string =>
+	`guardrail=${JSON.stringify([guardrailId || "none"])}`;
+
 /**
  * A saved connection as its form holds it, without the token.
  *
@@ -127,6 +141,8 @@ export const toConnection = (
 	tokenAddress: saved.token_address ?? "",
 	clientId: saved.client_id ?? "",
 	scope: saved.scope ?? "",
+	guardrailId: saved.guardrail ?? "",
+	guardrailName: saved.guardrail_name ?? "",
 });
 
 /**
@@ -181,7 +197,7 @@ export const buildAddExternalAgentPixel = (
 	description: string,
 	connection: ExternalAgentConnection,
 ): string =>
-	`AddExternalAgent(name=${JSON.stringify([name.trim()])}, description=${JSON.stringify([description.trim()])}, ${connectionArguments(connection)});`;
+	`AddExternalAgent(name=${JSON.stringify([name.trim()])}, description=${JSON.stringify([description.trim()])}, ${connectionArguments(connection)}, ${guardrailArgument(connection)});`;
 
 /**
  * The pixel that changes an external agent's connection.
@@ -194,7 +210,7 @@ export const buildSetExternalAgentPixel = (
 	workspaceId: string,
 	connection: ExternalAgentConnection,
 ): string =>
-	`SetExternalAgent(workspaceId=${JSON.stringify([workspaceId])}, ${connectionArguments(connection)});`;
+	`SetExternalAgent(workspaceId=${JSON.stringify([workspaceId])}, ${connectionArguments(connection)}, ${guardrailArgument(connection)});`;
 
 /**
  * Whether a connection has what it needs to be tried.

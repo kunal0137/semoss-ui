@@ -418,6 +418,12 @@
 			"adminOnly": "Seul un administrateur peut modifier l'adresse.",
 			"ownerOnly": "Seul un propriétaire peut modifier la connexion."
 		},
+		"guardrail": {
+			"title": "Garde-fou",
+			"description": "Vérifie chaque message avant son envoi et chaque réponse avant son affichage. Les réponses apparaissent alors en une seule fois.",
+			"checkWith": "Vérifier avec",
+			"none": "Aucun"
+		},
 		"details": {
 			"title": "Détails",
 			"description": "Comment cet agent apparaît dans le catalogue.",

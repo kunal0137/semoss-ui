@@ -66,7 +66,7 @@ describe("an external agent's pixels", () => {
 		expect(
 			buildSetExternalAgentPixel("a1", { ...token, authType: "bearer" }),
 		).toBe(
-			`SetExternalAgent(workspaceId=["a1"], address=["${ADDRESS}"], protocol=["card"], authType=["bearer"], authToken=["a\\"b"]);`,
+			`SetExternalAgent(workspaceId=["a1"], address=["${ADDRESS}"], protocol=["card"], authType=["bearer"], authToken=["a\\"b"], guardrail=["none"]);`,
 		);
 		expect(
 			buildAddExternalAgentPixel("My agent", "", {
@@ -74,7 +74,7 @@ describe("an external agent's pixels", () => {
 				authType: "api_key",
 			}),
 		).toBe(
-			`AddExternalAgent(name=["My agent"], description=[""], address=["${ADDRESS}"], protocol=["card"], authType=["api_key"], authHeader=["X-API-Key"], authToken=["a\\"b"]);`,
+			`AddExternalAgent(name=["My agent"], description=[""], address=["${ADDRESS}"], protocol=["card"], authType=["api_key"], authHeader=["X-API-Key"], authToken=["a\\"b"], guardrail=["none"]);`,
 		);
 	});
 
@@ -95,6 +95,17 @@ describe("an external agent's pixels", () => {
 		).toBe(
 			`TestExternalAgent(address=["${ADDRESS}"], protocol=["http_json_0.3"], authType=["oauth"], authToken=["s"], tokenAddress=["${TOKEN_ADDRESS}"], clientId=["c"], scope=["a b"], workspaceId=["a1"]);`,
 		);
+	});
+
+	it("saves the guardrail with the connection, and does not test it", () => {
+		const guarded = { ...connection, guardrailId: "g1" };
+		expect(buildSetExternalAgentPixel("a1", guarded)).toContain(
+			'guardrail=["g1"]',
+		);
+		expect(buildAddExternalAgentPixel("A", "", guarded)).toContain(
+			'guardrail=["g1"]',
+		);
+		expect(buildTestExternalAgentPixel(guarded)).not.toContain("guardrail");
 	});
 
 	it("knows when a connection misses something", () => {
@@ -259,6 +270,23 @@ describe("editing an external agent", () => {
 		expect(screen.getByTestId("external-agent-save")).toBeDisabled();
 		type("external-agent-token", "new");
 		expect(screen.getByTestId("external-agent-save")).toBeEnabled();
+	});
+
+	it("shows the saved guardrail and keeps it when something else changes", async () => {
+		mocks.usePixel.mockReturnValue({
+			...saved,
+			data: {
+				...saved.data,
+				guardrail: "g1",
+				guardrail_name: "House rules",
+			},
+		});
+		mocks.run.mockResolvedValueOnce({ errors: [], pixelReturn: [] });
+		render(<EditExternalAgent workspaceId="a1" name="A" isOwner />);
+		expect(screen.getByText("House rules")).toBeInTheDocument();
+		type("external-agent-token", "new");
+		fireEvent.click(screen.getByTestId("external-agent-save"));
+		await waitFor(() => expect(pixels()[0]).toContain('guardrail=["g1"]'));
 	});
 
 	it("lets an editor who is no owner look, not change", () => {

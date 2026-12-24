@@ -21,6 +21,7 @@ import {
 	toConnection,
 } from "./external-agent-connection";
 import { ExternalAgentConnectionFields } from "./external-agent-connection-fields";
+import { ExternalAgentGuardrailField } from "./external-agent-guardrail-field";
 
 /** Props for {@link EditExternalAgent}. */
 interface EditExternalAgentProps {
@@ -107,6 +108,11 @@ export const EditExternalAgent = ({
 					isOwner ? undefined : t("external.connection.ownerOnly")
 				}
 				disabled={isSaving}
+			/>
+			<ExternalAgentGuardrailField
+				value={value}
+				onChange={setEdited}
+				disabled={!isOwner || isSaving}
 			/>
 			{isOwner ? (
 				<ImportActions>

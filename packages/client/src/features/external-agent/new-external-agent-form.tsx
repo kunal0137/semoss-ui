@@ -21,6 +21,7 @@ import {
 	isConnectionComplete,
 } from "./external-agent-connection";
 import { ExternalAgentConnectionFields } from "./external-agent-connection-fields";
+import { ExternalAgentGuardrailField } from "./external-agent-guardrail-field";
 
 /** Props for {@link NewExternalAgentForm}. */
 interface NewExternalAgentFormProps {
@@ -133,6 +134,11 @@ export const NewExternalAgentForm = ({
 					</ImportGridItem>
 				</ImportGrid>
 			</ImportSection>
+			<ExternalAgentGuardrailField
+				value={connection}
+				onChange={setConnection}
+				disabled={isSaving}
+			/>
 			<ImportActions>
 				<Button
 					type="submit"

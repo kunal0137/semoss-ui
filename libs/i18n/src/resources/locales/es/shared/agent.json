@@ -418,6 +418,12 @@
 			"adminOnly": "Solo un administrador puede cambiar la dirección.",
 			"ownerOnly": "Solo un propietario puede cambiar la conexión."
 		},
+		"guardrail": {
+			"title": "Barrera",
+			"description": "Comprueba cada mensaje antes de enviarlo y cada respuesta antes de mostrarla. Las respuestas aparecen entonces de una sola vez.",
+			"checkWith": "Comprobar con",
+			"none": "Ninguna"
+		},
 		"details": {
 			"title": "Detalles",
 			"description": "Cómo aparece este agente en el catálogo.",

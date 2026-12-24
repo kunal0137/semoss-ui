@@ -418,6 +418,12 @@
 			"adminOnly": "Only an admin can change the address.",
 			"ownerOnly": "Only an owner can change the connection."
 		},
+		"guardrail": {
+			"title": "Guardrail",
+			"description": "Checks each message before it is sent and each reply before it is shown. Replies then appear all at once.",
+			"checkWith": "Check with",
+			"none": "None"
+		},
 		"details": {
 			"title": "Details",
 			"description": "How this agent appears in the catalog.",

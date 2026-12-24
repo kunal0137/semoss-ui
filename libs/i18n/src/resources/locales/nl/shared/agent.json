@@ -418,6 +418,12 @@
 			"adminOnly": "Alleen een beheerder kan het adres wijzigen.",
 			"ownerOnly": "Alleen een eigenaar kan de verbinding wijzigen."
 		},
+		"guardrail": {
+			"title": "Guardrail",
+			"description": "Controleert elk bericht voordat het wordt verzonden en elk antwoord voordat het wordt getoond. Antwoorden verschijnen dan in één keer.",
+			"checkWith": "Controleren met",
+			"none": "Geen"
+		},
 		"details": {
 			"title": "Details",
 			"description": "Hoe deze agent in de catalogus staat.",
